@@ -20,7 +20,6 @@ import { DeveloperOptionsButton } from "./DeveloperOptions";
 import { DiscordBranchPicker } from "./DiscordBranchPicker";
 import { NotificationBadgeToggle } from "./NotificationBadgeToggle";
 import { OutdatedVesktopWarning } from "./OutdatedVesktopWarning";
-import { Updater } from "./Updater";
 import { UserAssetsButton } from "./UserAssets";
 import { VesktopSettingsSwitch } from "./VesktopSettingsSwitch";
 import { WebRTCIPHandlingPolicyPicker } from "./WebRTCIPHandlingPolicyPicker";
@@ -232,7 +231,6 @@ export default function SettingsUI() {
     return (
         <section lang={locale}>
             <ErrorBoundary message={t("settings.renderError.title")} fallback={SettingsErrorFallback}>
-                <Updater />
                 <OutdatedVesktopWarning />
                 <SettingsSections />
             </ErrorBoundary>

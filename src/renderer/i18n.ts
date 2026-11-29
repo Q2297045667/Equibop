@@ -12,15 +12,16 @@ import { VesktopLogger } from "./logger";
 
 const { locale, catalogs } = VesktopNative.app.getTranslationData();
 const i18n = createI18n(catalogs, () => [locale]);
-export const { getLocale, t } = i18n;
+export const { t } = i18n;
 
 export function useLocale() {
-    return React.useSyncExternalStore(i18n.onLocaleChange, getLocale);
+    return React.useSyncExternalStore(i18n.onLocaleChange, i18n.getLocale);
 }
 
 waitFor(filters.byStoreName("LocaleStore"), (store: typeof LocaleStore) => {
     let lastReported: Locale | undefined;
     function syncLocale() {
+        if (store.locale === lastReported) return;
         const requested = canonicalizeLocale(store.locale);
         if (!requested || requested === lastReported) return;
         lastReported = requested;

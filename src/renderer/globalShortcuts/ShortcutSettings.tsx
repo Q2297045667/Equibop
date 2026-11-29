@@ -20,7 +20,7 @@ import {
 } from "@equicord/types/components";
 import { classNameFactory, identity } from "@equicord/types/utils";
 import { Modal, openModal, React, Select, useEffect, useState } from "@equicord/types/webpack/common";
-import type { RenderModalProps } from "@vencord/discord-types";
+import type { RenderModalProps, SelectOption } from "@vencord/discord-types";
 import { TranslatedText } from "renderer/components/TranslatedText";
 import { t, useLocale } from "renderer/i18n";
 import { onIpcCommand } from "renderer/ipcCommands";
@@ -96,10 +96,12 @@ function KeybindRecorder({
 
 function KeybindRow({
     keybind,
+    actionOptions,
     onChange,
     onDelete
 }: {
     keybind: KeyBind;
+    actionOptions: readonly SelectOption[];
     onChange(keybind: KeyBind): void;
     onDelete(): void;
 }) {
@@ -109,10 +111,7 @@ function KeybindRow({
         <div className={cl("row")}>
             <Select
                 placeholder={t("settings.shortcuts.selectAction")}
-                options={[
-                    { label: t("settings.shortcuts.unassigned"), value: "unassigned" },
-                    ...SHORTCUT_ACTIONS.map(value => ({ label: t(shortcutActionKey(value)), value }))
-                ]}
+                options={actionOptions}
                 isSelected={v => v === keybind.action}
                 select={action => onChange({ ...keybind, action })}
                 serialize={identity}
@@ -137,6 +136,10 @@ function HookKeybinds({ status }: { status: KeybindStatus }) {
     const settings = useSettings();
     const keybinds = settings.keyBinds ?? [];
     const error = translateStatusError(status.error);
+    const actionOptions = [
+        { label: t("settings.shortcuts.unassigned"), value: "unassigned" },
+        ...SHORTCUT_ACTIONS.map(value => ({ label: t(shortcutActionKey(value)), value }))
+    ];
 
     const setKeybinds = (newKeybinds: KeyBind[]) => (settings.keyBinds = newKeybinds);
 
@@ -156,6 +159,7 @@ function HookKeybinds({ status }: { status: KeybindStatus }) {
                 <KeybindRow
                     key={keybind.id}
                     keybind={keybind}
+                    actionOptions={actionOptions}
                     onChange={newKeybind => setKeybinds(keybinds.with(i, newKeybind))}
                     onDelete={() => setKeybinds(keybinds.toSpliced(i, 1))}
                 />
@@ -335,7 +339,7 @@ function KeybindSettings() {
     );
 }
 
-export async function openKeybindsModal() {
+async function openKeybindsModal() {
     await loadKeyboardLayout().catch(e => console.error("Failed to get keyboard layout", e));
 
     openModal(props => <KeybindsModal modalProps={props} />);
@@ -354,5 +358,5 @@ function KeybindsModal({ modalProps }: { modalProps: RenderModalProps }) {
 
 export function KeybindsButton() {
     useLocale();
-    return <Button onClick={() => openKeybindsModal()}>{t("settings.shortcuts.configure")}</Button>;
+    return <Button onClick={openKeybindsModal}>{t("settings.shortcuts.configure")}</Button>;
 }

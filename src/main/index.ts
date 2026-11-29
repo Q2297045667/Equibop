@@ -4,11 +4,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { CommandLine, isQueryInstance, repairEquicord } from "./cli";
+import { CommandLine, handleCommandLine, repairEquicord } from "./cli";
 import { initializeDataDirectories } from "./constants";
 
-if (!isQueryInstance) {
-    initializeDataDirectories();
+if (handleCommandLine(initializeDataDirectories)) {
     if (CommandLine.values.repair) {
         void repairEquicord();
     } else {

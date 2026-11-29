@@ -111,6 +111,7 @@ const WINDOWS_OEM_KEYS: Record<number, string> = {
     0xdd: "BracketRight",
     0xde: "Quote"
 };
+const WINDOWS_OEM_KEY_NAMES = new Set(Object.values(WINDOWS_OEM_KEYS));
 
 // The input hook matches physical keys, except on Windows where it gets the virtual key the layout assigns.
 // So store the virtual key there, which keyCode is on Windows
@@ -203,8 +204,7 @@ export function recordKeybind(signal: AbortSignal) {
             if (!MODIFIER_CODES[e.code] && !SUPPORTED_KEY.test(key)) return;
 
             keys.add(key);
-            if (isWindows && Object.values(WINDOWS_OEM_KEYS).includes(key))
-                labels[key] = layoutMap?.get(e.code) ?? e.key;
+            if (isWindows && WINDOWS_OEM_KEY_NAMES.has(key)) labels[key] = layoutMap?.get(e.code) ?? e.key;
         };
 
         const onKeyUp = (e: KeyboardEvent) => {

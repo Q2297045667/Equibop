@@ -35,7 +35,8 @@ function isCanonicalLocale(tag: string): boolean {
 }
 
 function placeholderSignature(message: string): string {
-    return [...new Set(message.match(/\{\w+\}/g))].sort().join(",");
+    const placeholders = message.match(/\{\w+\}/g);
+    return placeholders ? [...new Set(placeholders)].sort().join(",") : "";
 }
 
 export function loadTranslationFiles(directory: string): Record<string, Catalog> {
@@ -49,6 +50,7 @@ export function loadTranslationFiles(directory: string): Record<string, Catalog>
     }
 
     const english: Catalog = Object.create(null);
+    const expectedPlaceholders = new Map<string, string>();
     const englishMessages = readMessages(directory, ENGLISH_FILE);
     if (!englishMessages.length) throw new Error(`Translation catalog ${ENGLISH_FILE} is empty`);
 
@@ -57,6 +59,7 @@ export function loadTranslationFiles(directory: string): Record<string, Catalog>
             throw new Error(`Expected a string for ${JSON.stringify(key)} in translation catalog ${ENGLISH_FILE}`);
         }
         english[key] = value;
+        expectedPlaceholders.set(key, placeholderSignature(value));
     }
 
     const catalogs: Record<string, Catalog> = Object.create(null);
@@ -82,11 +85,7 @@ export function loadTranslationFiles(directory: string): Record<string, Catalog>
         const messages: Catalog = Object.create(null);
         let ignored = 0;
         for (const [key, value] of entries) {
-            if (
-                !Object.hasOwn(english, key) ||
-                typeof value !== "string" ||
-                placeholderSignature(value) !== placeholderSignature(english[key])
-            ) {
+            if (typeof value !== "string" || placeholderSignature(value) !== expectedPlaceholders.get(key)) {
                 ignored++;
                 continue;
             }

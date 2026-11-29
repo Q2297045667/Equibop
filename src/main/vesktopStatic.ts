@@ -9,13 +9,12 @@ import { pathToFileURL } from "url";
 
 import { BrowserWindow, net } from "electron";
 import type { Locale } from "shared/i18n";
+import { STATIC_DIR } from "shared/paths";
 
 import { getLocale, getTranslationData, onLocaleChange } from "./i18n";
 import { isPathInDirectory } from "./utils/isPathInDirectory";
 
-const STATIC_DIR = join(__dirname, "..", "..", "static");
-
-export async function handleVesktopStaticProtocol(path: string) {
+export function handleVesktopStaticProtocol(path: string) {
     if (path === "/i18n.json") {
         return Response.json(getTranslationData(), { headers: { "Cache-Control": "no-store" } });
     }

@@ -14,8 +14,6 @@ import type { MessageKey, MessageParams } from "shared/i18n";
 import { IpcCommands, IpcEvents } from "shared/IpcEvents";
 import { parseShortcutCommand, SHORTCUT_ACTIONS } from "shared/utils/keybind";
 
-export let isQueryInstance = false;
-
 // CLI parsing also supplies the user agent in constants.ts. Load the translator only after parsing.
 function t(key: MessageKey, params?: MessageParams) {
     const i18n = require("./i18n") as typeof import("./i18n");
@@ -120,6 +118,18 @@ const extraOptions = {
     }
 } satisfies Record<string, Option>;
 
+const toggleCommands = {
+    "toggle-mic": IpcEvents.TOGGLE_SELF_MUTE,
+    "toggle-deafen": IpcEvents.TOGGLE_SELF_DEAF,
+    "toggle-vad": IpcEvents.TOGGLE_VAD
+};
+
+const queryCommands = {
+    "is-in-call": IpcCommands.QUERY_IS_IN_CALL,
+    "get-voice-channel-name": IpcCommands.QUERY_VOICE_CHANNEL_NAME,
+    "get-call-duration": IpcCommands.QUERY_CALL_DURATION
+};
+
 const args = basename(process.argv[0]).toLowerCase().startsWith("electron")
     ? process.argv.slice(2)
     : process.argv.slice(1);
@@ -150,12 +160,13 @@ export async function repairEquicord() {
     process.exit(0);
 }
 
-function checkCommandLineForHelpOrVersion() {
+function validateCommandLine() {
     const { help, version } = CommandLine.values;
 
     if (version) {
         console.log(`Equibop v${app.getVersion()}`);
         app.exit(0);
+        return false;
     }
 
     if (help) {
@@ -205,6 +216,7 @@ function checkCommandLineForHelpOrVersion() {
 
         console.log(base + "\n" + optionsHelp);
         app.exit(0);
+        return false;
     }
 
     for (const [name, def] of Object.entries(options)) {
@@ -214,11 +226,13 @@ function checkCommandLineForHelpOrVersion() {
         if (typeof value !== def.type) {
             console.error(t(def.type === "boolean" ? "cli.unexpectedArgument" : "cli.missingArgument", { name }));
             app.exit(1);
+            return false;
         }
 
         if ("options" in def && !def.options?.includes(value as string)) {
             console.error(t("cli.invalidValue", { name, value: String(value), choices: def.options.join(", ") }));
             app.exit(1);
+            return false;
         }
     }
 
@@ -229,7 +243,10 @@ function checkCommandLineForHelpOrVersion() {
         );
         console.error(t("cli.shortcutSuffix"));
         app.exit(1);
+        return false;
     }
+
+    return true;
 }
 
 function forwardToRunningInstance(data: Record<string, unknown>, notRunningMessage: MessageKey) {
@@ -251,52 +268,40 @@ function checkCommandLineForShortcutCommand() {
 }
 
 function checkCommandLineForToggleCommands() {
-    const { "toggle-mic": toggleMic, "toggle-deafen": toggleDeafen, "toggle-vad": toggleVad } = CommandLine.values;
-
-    if (!toggleMic && !toggleDeafen && !toggleVad) return false;
+    if (!Object.keys(toggleCommands).some(flag => CommandLine.values[flag])) return false;
     return forwardToRunningInstance({}, "cli.toggleNotRunning");
 }
 
 function checkCommandLineForQueryCommands() {
-    const {
-        "is-in-call": isInCall,
-        "get-voice-channel-name": getVoiceChannelName,
-        "get-call-duration": getCallDuration
-    } = CommandLine.values;
+    const query = Object.entries(queryCommands).find(([flag]) => CommandLine.values[flag])?.[1];
+    if (!query) return false;
 
-    if (!isInCall && !getVoiceChannelName && !getCallDuration) return false;
-
-    const query = isInCall
-        ? IpcCommands.QUERY_IS_IN_CALL
-        : getVoiceChannelName
-          ? IpcCommands.QUERY_VOICE_CHANNEL_NAME
-          : IpcCommands.QUERY_CALL_DURATION;
     const responseFile = join(tmpdir(), `equibop-query-${Date.now()}-${process.pid}.tmp`);
 
     if (!app.requestSingleInstanceLock({ IS_DEV, query, responseFile })) {
-        isQueryInstance = true;
         // The first instance will make a response file for us to use.
         // Poll for it.
         const startTime = Date.now();
         const timeout = 5000;
         const interval = setInterval(() => {
+            let result: string | undefined;
             try {
-                const result = readFileSync(responseFile, "utf-8");
-                clearInterval(interval);
-                try {
-                    unlinkSync(responseFile);
-                } catch {}
+                result = readFileSync(responseFile, "utf-8");
+            } catch {
+                if (Date.now() - startTime <= timeout) return;
+            }
+
+            clearInterval(interval);
+            try {
+                unlinkSync(responseFile);
+            } catch {}
+
+            if (result !== undefined) {
                 console.log(result);
                 app.exit(0);
-            } catch {
-                if (Date.now() - startTime > timeout) {
-                    clearInterval(interval);
-                    try {
-                        unlinkSync(responseFile);
-                    } catch {}
-                    console.error(t("cli.queryTimeout"));
-                    app.exit(1);
-                }
+            } else {
+                console.error(t("cli.queryTimeout"));
+                app.exit(1);
             }
         }, 50);
         return true;
@@ -304,6 +309,7 @@ function checkCommandLineForQueryCommands() {
 
     console.error(t("cli.queryNotRunning"));
     app.exit(1);
+    return true;
 }
 
 function setupSecondInstanceHandler() {
@@ -328,13 +334,7 @@ function setupSecondInstanceHandler() {
         }
 
         if (data?.query && data?.responseFile) {
-            const allowedQueries: string[] = [
-                IpcCommands.QUERY_IS_IN_CALL,
-                IpcCommands.QUERY_VOICE_CHANNEL_NAME,
-                IpcCommands.QUERY_CALL_DURATION
-            ];
-
-            if (!allowedQueries.includes(data.query)) return;
+            if (!Object.values(queryCommands).includes(data.query)) return;
 
             const tempDir = tmpdir();
             const resolvedPath = resolve(data.responseFile);
@@ -356,15 +356,10 @@ function setupSecondInstanceHandler() {
             return;
         }
 
-        const isToggleCommand = commandLine.some(
-            arg => arg === "--toggle-mic" || arg === "--toggle-deafen" || arg === "--toggle-vad"
-        );
-        if (isToggleCommand) {
-            const commands: IpcEvents[] = [];
-            if (commandLine.includes("--toggle-mic")) commands.push(IpcEvents.TOGGLE_SELF_MUTE);
-            if (commandLine.includes("--toggle-deafen")) commands.push(IpcEvents.TOGGLE_SELF_DEAF);
-            if (commandLine.includes("--toggle-vad")) commands.push(IpcEvents.TOGGLE_VAD);
-
+        const commands = Object.entries(toggleCommands)
+            .filter(([flag]) => commandLine.includes(`--${flag}`))
+            .map(([, command]) => command);
+        if (commands.length) {
             import("./mainWindow").then(({ mainWin }) => {
                 if (mainWin) {
                     for (const command of commands) {
@@ -387,22 +382,25 @@ function setupSecondInstanceHandler() {
     });
 }
 
-function checkForSecondInstance() {
-    if (checkCommandLineForShortcutCommand()) return;
-    if (checkCommandLineForToggleCommands()) return;
-    if (checkCommandLineForQueryCommands()) return;
-
-    if (!app.requestSingleInstanceLock({ IS_DEV })) {
-        if (!IS_DEV) {
-            console.log(t("cli.alreadyRunning"));
-            app.exit(0);
-        }
-
-        console.log(t("cli.replacingInstance"));
+export function handleCommandLine(initializeDataDirectories: () => void) {
+    if (!validateCommandLine()) return false;
+    if (
+        checkCommandLineForShortcutCommand() ||
+        checkCommandLineForToggleCommands() ||
+        checkCommandLineForQueryCommands()
+    ) {
+        return false;
     }
 
-    setupSecondInstanceHandler();
-}
+    const hasLock = app.requestSingleInstanceLock({ IS_DEV });
+    if (!hasLock && !IS_DEV) {
+        console.log(t("cli.alreadyRunning"));
+        app.exit(0);
+        return false;
+    }
 
-checkCommandLineForHelpOrVersion();
-checkForSecondInstance();
+    initializeDataDirectories();
+    if (!hasLock) console.log(t("cli.replacingInstance"));
+    setupSecondInstanceHandler();
+    return true;
+}

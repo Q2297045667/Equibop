@@ -9,6 +9,7 @@ const notes = Array.isArray(update.releaseNotes)
     ? update.releaseNotes
     : [{ version: update.version, note: update.releaseNotes }];
 const versionHeadings = [];
+const sections = document.createDocumentFragment();
 for (const { version, note: html } of notes) {
     if (!html?.trim()) continue;
 
@@ -17,21 +18,18 @@ for (const { version, note: html } of notes) {
     const body = document.createElement("div");
     body.innerHTML = html.replace(/<\/?h([1-3])/g, (m, level) => m.replace(level, Number(level) + 3));
     section.append(heading, body);
-    releaseNotes.append(section);
+    sections.append(section);
     versionHeadings.push({ heading, version });
 }
-document.getElementById("no-release-notes").hidden = versionHeadings.length > 0;
-
-document.querySelectorAll("a").forEach(a => {
-    a.target = "_blank";
-});
-
-// remove useless headings
-document.querySelectorAll("h3, h4, h5, h6").forEach(h => {
-    if (h.textContent.trim().toLowerCase() === "what's changed") {
-        h.remove();
+for (const element of sections.querySelectorAll("a, h3, h4, h5, h6")) {
+    if (element.localName === "a") {
+        element.setAttribute("target", "_blank");
+    } else if (element.textContent.trim().toLowerCase() === "what's changed") {
+        element.remove();
     }
-});
+}
+releaseNotes.append(sections);
+document.getElementById("no-release-notes").hidden = versionHeadings.length > 0;
 
 /** @type {HTMLDialogElement} */
 const updateDialog = document.getElementById("update-dialog");

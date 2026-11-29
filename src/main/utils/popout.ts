@@ -104,10 +104,6 @@ export function setupPopout(win: BrowserWindow, key: string) {
 
     PopoutWindows.set(key, win);
 
-    /* win.webContents.on("will-navigate", (evt, url) => {
-        // maybe prevent if not origin match
-    })*/
-
     win.webContents.setWindowOpenHandler(({ url }) => handleExternalUrl(url));
 
     let defaultTitle = t("app.popout");

@@ -122,8 +122,12 @@ export function cleanupScreenShareSubscriptions() {
 }
 
 export function openScreenSharePicker(screens: Source[], skipPicker: boolean) {
-    let didSubmit = false;
     return new Promise<StreamPick>((resolve, reject) => {
+        let didSubmit = false;
+        const cancel = () => {
+            if (!didSubmit) reject("Aborted");
+        };
+
         const key = openModal(
             props => (
                 <ModalComponent
@@ -157,7 +161,7 @@ export function openScreenSharePicker(screens: Source[], skipPicker: boolean) {
                     }}
                     close={() => {
                         props.onClose();
-                        if (!didSubmit) reject("Aborted");
+                        cancel();
                     }}
                     skipPicker={skipPicker}
                 />
@@ -165,11 +169,9 @@ export function openScreenSharePicker(screens: Source[], skipPicker: boolean) {
             {
                 onCloseRequest() {
                     closeModal(key);
-                    reject("Aborted");
+                    cancel();
                 },
-                onCloseCallback() {
-                    if (!didSubmit) reject("Aborted");
-                }
+                onCloseCallback: cancel
             }
         );
     });
@@ -564,12 +566,10 @@ function updateItems(setSources: (s: AudioSources) => void, sources?: AudioSourc
             return;
         }
 
-        if (isItemSelected(sources)(value)) {
-            setSources(sources?.filter(x => !hasMatchingProps(x, value)) ?? "None");
-            return;
-        }
-
-        setSources([...(sources || []), value]);
+        const previous = sources ?? [];
+        const remaining = previous.filter(source => !hasMatchingProps(source, value));
+        if (remaining.length === previous.length) remaining.push(value);
+        setSources(remaining);
     };
 }
 

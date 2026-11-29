@@ -22,28 +22,35 @@ const { catalogs, locale } = (await response.json()) as TranslationData;
 const i18n = createI18n(catalogs, () => [locale]);
 export const { t, onLocaleChange } = i18n;
 
-applyLocale = locale => {
-    if (i18n.isLocale(locale)) i18n.setLocale(locale);
-};
+applyLocale = i18n.setLocale;
 
 // A locale notification can arrive while the catalog request is still in flight.
 const latestLocale = pendingLocales.findLast(i18n.isLocale);
 if (latestLocale) applyLocale(latestLocale);
 pendingLocales.length = 0;
 
-const translatedAttributes = ["alt", "aria-description", "aria-label", "placeholder", "title"] as const;
-const selectors = ["[data-i18n]", ...translatedAttributes.map(attribute => `[data-i18n-${attribute}]`)];
+const translatedAttributes = ["alt", "aria-description", "aria-label", "placeholder", "title"].map(attribute => ({
+    attribute,
+    source: `data-i18n-${attribute}`
+}));
+const selectors = ["[data-i18n]", ...translatedAttributes.map(({ source }) => `[${source}]`)];
 const elements = document.querySelectorAll<HTMLElement>(selectors.join(","));
 
 function render() {
     document.documentElement.lang = i18n.getLocale();
     for (const element of elements) {
         const { i18n: key } = element.dataset;
-        if (key && i18n.hasMessage(key)) element.textContent = t(key);
+        if (key && i18n.hasMessage(key)) {
+            const translated = t(key);
+            if (element.textContent !== translated) element.textContent = translated;
+        }
 
-        for (const attribute of translatedAttributes) {
-            const key = element.getAttribute(`data-i18n-${attribute}`);
-            if (key && i18n.hasMessage(key)) element.setAttribute(attribute, t(key));
+        for (const { attribute, source } of translatedAttributes) {
+            const key = element.getAttribute(source);
+            if (key && i18n.hasMessage(key)) {
+                const translated = t(key);
+                if (element.getAttribute(attribute) !== translated) element.setAttribute(attribute, translated);
+            }
         }
     }
 }

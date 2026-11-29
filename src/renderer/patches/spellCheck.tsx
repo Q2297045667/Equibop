@@ -71,14 +71,14 @@ addContextMenuPatch("textarea-context", children => {
     }, [locale]);
 
     const [search, setSearch] = useState("");
-    const filteredLanguages = useMemo(
-        () =>
-            availableLanguages.filter(({ name, displayName }) => {
-                const query = search.toLowerCase();
-                return name.toLowerCase().includes(query) || displayName.toLowerCase().includes(query);
-            }),
-        [search, availableLanguages]
-    );
+    const filteredLanguages = useMemo(() => {
+        const query = search.toLowerCase();
+        if (!query) return availableLanguages;
+
+        return availableLanguages.filter(
+            ({ name, displayName }) => name.toLowerCase().includes(query) || displayName.toLowerCase().includes(query)
+        );
+    }, [search, availableLanguages]);
 
     const settings = useSettings();
     const spellCheckLanguages = (settings.spellCheckLanguages ??= [...new Set(navigator.languages)]);

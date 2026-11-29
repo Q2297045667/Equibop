@@ -33,22 +33,22 @@ export const UserAssetsButton: SettingsComponent = () => {
 
 const UserAssetsModal: Parameters<typeof openModal>[0] = props => {
     const locale = useLocale();
+    const settings = useSettings();
 
     return (
         <Modal {...props} size="md" title={<span lang={locale}>{t("settings.assets.title")}</span>}>
             <div lang={locale} className="vcd-user-assets">
                 {(Object.keys(CUSTOMIZABLE_ASSETS) as UserAssetType[]).map(asset => (
-                    <Asset key={asset} asset={asset} />
+                    <Asset key={asset} asset={asset} settings={settings} />
                 ))}
             </div>
         </Modal>
     );
 };
 
-function Asset({ asset }: { asset: UserAssetType }) {
+function Asset({ asset, settings }: { asset: UserAssetType; settings: ReturnType<typeof useSettings> }) {
     // cache busting
     const [version, setVersion] = useState(() => Date.now());
-    const settings = useSettings();
 
     const isSplash = asset === "splash";
     const imageRendering = isSplash && settings.splashPixelated ? "pixelated" : "auto";

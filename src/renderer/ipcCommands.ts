@@ -41,10 +41,6 @@ export function onIpcCommand(channel: string, handler: IpcCommandHandler) {
     handlers.set(channel, handler);
 }
 
-export function offIpcCommand(channel: string) {
-    handlers.delete(channel);
-}
-
 /* Generic Handlers */
 
 onIpcCommand(IpcCommands.NAVIGATE, (path: string) => NavigationRouter.transitionTo(path));

@@ -6,8 +6,5 @@
 
 import { join } from "path";
 
-import { DATA_DIR } from "main/constants";
-
 export const STATIC_DIR = /* @__PURE__ */ join(__dirname, "..", "..", "static");
 export const BADGE_DIR = /* @__PURE__ */ join(STATIC_DIR, "badges");
-export const ICONS_DIR = /* @__PURE__ */ join(DATA_DIR, "TrayIcons");

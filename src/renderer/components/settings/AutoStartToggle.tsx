@@ -11,7 +11,7 @@ import { SettingsComponent } from "./Settings";
 import { VesktopSettingsSwitch } from "./VesktopSettingsSwitch";
 
 export const AutoStartToggle: SettingsComponent = ({ settings }) => {
-    const [autoStartEnabled, setAutoStartEnabled] = useState(VesktopNative.autostart.isEnabled());
+    const [autoStartEnabled, setAutoStartEnabled] = useState(() => VesktopNative.autostart.isEnabled());
 
     return (
         <>
