@@ -174,6 +174,12 @@ await Promise.all([
     }),
     createContext({
         ...CommonOpts,
+        entryPoints: ["src/static/i18n.ts"],
+        outfile: "static/dist/viewI18n.js",
+        format: "esm"
+    }),
+    createContext({
+        ...CommonOpts,
         globalName: "Equibop",
         entryPoints: ["src/renderer/index.ts"],
         outfile: "dist/js/renderer.js",

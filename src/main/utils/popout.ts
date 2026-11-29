@@ -5,6 +5,7 @@
  */
 
 import { BrowserWindow, BrowserWindowConstructorOptions } from "electron";
+import { t } from "main/i18n";
 import { Settings } from "main/settings";
 
 import { handleExternalUrl } from "./makeLinksOpenExternally";
@@ -33,7 +34,6 @@ const ALLOWED_FEATURES = new Set([
 const MIN_POPOUT_WIDTH = 320;
 const MIN_POPOUT_HEIGHT = 180;
 const DEFAULT_POPOUT_OPTIONS: BrowserWindowConstructorOptions = {
-    title: "Discord Popout",
     backgroundColor: "#2f3136",
     minWidth: MIN_POPOUT_WIDTH,
     minHeight: MIN_POPOUT_HEIGHT,
@@ -92,6 +92,7 @@ export function createOrFocusPopup(key: string, features: string) {
     return <const>{
         action: "allow",
         overrideBrowserWindowOptions: {
+            title: t("app.popout"),
             ...DEFAULT_POPOUT_OPTIONS,
             ...parseWindowFeatures(features)
         }

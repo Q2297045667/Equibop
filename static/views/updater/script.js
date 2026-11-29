@@ -1,17 +1,19 @@
+import { onLocaleChange, t } from "../../dist/viewI18n.js";
+
 const { update, version: currentVersion, portable } = await VesktopUpdaterNative.getData();
 
 document.getElementById("current-version").textContent = currentVersion;
 document.getElementById("new-version").textContent = update.version;
-document.getElementById("release-notes").innerHTML = update.releaseNotes
-    .map(
-        ({ version, note: html }) => `
-            <section>
-                <h3>Version ${version}</h3>
-                <div>${html.replace(/<\/?h([1-3])/g, (m, level) => m.replace(level, Number(level) + 3))}</div>
-            </section>
-        `
-    )
-    .join("\n");
+const releaseNotes = document.getElementById("release-notes");
+const versionHeadings = update.releaseNotes.map(({ version, note: html }) => {
+    const section = document.createElement("section");
+    const heading = document.createElement("h3");
+    const body = document.createElement("div");
+    body.innerHTML = html.replace(/<\/?h([1-3])/g, (m, level) => m.replace(level, Number(level) + 3));
+    section.append(heading, body);
+    releaseNotes.append(section);
+    return { heading, version };
+});
 
 document.querySelectorAll("a").forEach(a => {
     a.target = "_blank";
@@ -36,7 +38,27 @@ const errorText = document.getElementById("error");
 const updateButton = document.getElementById("update-button");
 
 // electron-updater doesn't support portable installs, so link to the release instead
-if (portable) updateButton.textContent = "Download update";
+if (portable) {
+    const downloadLabel = "views.updater.download";
+    updateButton.dataset.i18n = downloadLabel;
+    updateButton.textContent = t(downloadLabel);
+}
+
+let downloadError;
+
+function renderDownloadError() {
+    errorText.textContent = downloadError == null ? "" : t("views.updater.downloadError", { message: downloadError });
+}
+
+function renderVersionHeadings() {
+    for (const { heading, version } of versionHeadings) heading.textContent = t("views.updater.version", { version });
+}
+
+renderVersionHeadings();
+onLocaleChange(() => {
+    renderVersionHeadings();
+    renderDownloadError();
+});
 
 updateButton.addEventListener("click", () => {
     if (portable) {
@@ -45,7 +67,8 @@ updateButton.addEventListener("click", () => {
     }
 
     downloadProgress.value = 0;
-    errorText.textContent = "";
+    downloadError = undefined;
+    renderDownloadError();
 
     if (navigator.platform.startsWith("Linux")) {
         document.getElementById("linux-note").classList.remove("hidden");
@@ -64,16 +87,15 @@ updateButton.addEventListener("click", () => {
 
 document.getElementById("later-button").addEventListener("click", () => VesktopUpdaterNative.snoozeUpdate());
 document.getElementById("ignore-button").addEventListener("click", () => {
-    const confirmed = confirm(
-        "Are you sure you want to ignore this update? You will not be notified about this update again. Updates are important for security and stability."
-    );
+    const confirmed = confirm(t("views.updater.confirmIgnore"));
     if (confirmed) VesktopUpdaterNative.ignoreUpdate();
 });
 
 VesktopUpdaterNative.onProgress(percent => (downloadProgress.value = percent));
 VesktopUpdaterNative.onError(message => {
     updateDialog.closedBy = "any";
-    errorText.textContent = `An error occurred while downloading the update: ${message}`;
+    downloadError = message;
+    renderDownloadError();
     installingDialog.close();
     updateDialog.classList.remove("hidden");
 });

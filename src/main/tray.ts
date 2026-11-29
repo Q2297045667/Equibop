@@ -14,6 +14,7 @@ import { createAboutWindow } from "./about";
 import { createArgumentsWindow } from "./arguments";
 import { isStatusNotifierHostRegistered } from "./dbus";
 import { AppEvents } from "./events";
+import { onLocaleChange, t } from "./i18n";
 import { Settings } from "./settings";
 import { resolveAssetPath } from "./userAssets";
 import { clearData } from "./utils/clearData";
@@ -22,6 +23,12 @@ import { showWindow } from "./utils/showWindow";
 import { downloadVencordAsar } from "./utils/vencordLoader";
 
 type TrayVariant = "tray" | "trayUnread" | "traySpeaking" | "trayIdle" | "trayMuted" | "trayDeafened";
+
+function showRepairError(err: unknown) {
+    console.error("[Tray] Repair Equicord failed:", err);
+    const detail = err instanceof Error ? err.message : String(err);
+    dialog.showErrorBox(t("app.repairFailed"), t("app.downloadFailed", { detail }));
+}
 
 const isLinux = process.platform === "linux";
 
@@ -35,6 +42,7 @@ if (isLinux) {
 }
 
 let tray: Tray | null = null;
+let stopLocaleUpdates: (() => void) | undefined;
 let trayVariant: TrayVariant = "tray";
 let onTrayClick: (() => void) | null = null;
 let nativeTrayWindow: BrowserWindow | null = null;
@@ -166,6 +174,8 @@ if (!AppEvents.listeners("setTrayVariant").includes(setTrayVariantListener)) {
 }
 
 export function destroyTray() {
+    stopLocaleUpdates?.();
+    stopLocaleUpdates = undefined;
     AppEvents.off("userAssetChanged", userAssetChangedListener);
     AppEvents.off("setTrayVariant", setTrayVariantListener);
 
@@ -240,25 +250,26 @@ export async function initTray(win: BrowserWindow, setIsQuitting: (val: boolean)
                 nativeSNI.setStatusNotifierIcon(pixmap);
                 nativeSNI.setStatusNotifierTitle("Equibop");
 
-                const menuItems = [
-                    { id: 1, label: win.isVisible() ? "Hide" : "Open", enabled: true, visible: true },
-                    { id: 2, label: "About", enabled: true, visible: true },
-                    { id: 11, type: "separator" as const, enabled: true, visible: true },
-                    { id: 5, label: "Launch Arguments", enabled: true, visible: true },
-                    { id: 12, type: "separator" as const, enabled: true, visible: true },
-                    { id: 3, label: "Repair Equicord", enabled: true, visible: true },
-                    { id: 4, label: "Reset Equibop", enabled: true, visible: true },
-                    { id: 7, type: "separator" as const, enabled: true, visible: true },
-                    { id: 8, label: "Restart", enabled: true, visible: true },
-                    { id: 9, label: "Quit", enabled: true, visible: true }
-                ];
-
-                nativeSNI.setStatusNotifierMenu(menuItems);
+                const updateMenu = () =>
+                    nativeSNI!.setStatusNotifierMenu([
+                        { id: 1, label: t(win.isVisible() ? "app.hide" : "app.open"), enabled: true, visible: true },
+                        { id: 2, label: t("app.tray.about"), enabled: true, visible: true },
+                        { id: 11, type: "separator" as const, enabled: true, visible: true },
+                        { id: 5, label: t("app.arguments"), enabled: true, visible: true },
+                        { id: 12, type: "separator" as const, enabled: true, visible: true },
+                        { id: 3, label: t("app.repairEquicord"), enabled: true, visible: true },
+                        { id: 4, label: t("app.reset"), enabled: true, visible: true },
+                        { id: 7, type: "separator" as const, enabled: true, visible: true },
+                        { id: 8, label: t("app.restart"), enabled: true, visible: true },
+                        { id: 9, label: t("app.quit"), enabled: true, visible: true }
+                    ]);
+                updateMenu();
+                stopLocaleUpdates = onLocaleChange(updateMenu);
 
                 nativeTrayWindow = win;
                 nativeTrayUpdateCallback = () => {
                     try {
-                        nativeSNI.updateStatusNotifierMenuItem(1, win.isVisible() ? "Hide" : "Open");
+                        nativeSNI.updateStatusNotifierMenuItem(1, t(win.isVisible() ? "app.hide" : "app.open"));
                     } catch (e) {
                         console.error("[Tray] Failed to update native menu item:", e);
                     }
@@ -284,13 +295,7 @@ export async function initTray(win: BrowserWindow, setIsQuitting: (val: boolean)
                                         relaunch();
                                     }, 0);
                                 })
-                                .catch(err => {
-                                    console.error("[Tray] Repair Equicord failed:", err);
-                                    dialog.showErrorBox(
-                                        "Repair Equicord failed",
-                                        `Could not download Equicord:\n\n${err instanceof Error ? err.message : String(err)}`
-                                    );
-                                });
+                                .catch(showRepairError);
                             break;
                         case 4: // reset Equibop
                             clearData(win);
@@ -330,62 +335,59 @@ export async function initTray(win: BrowserWindow, setIsQuitting: (val: boolean)
         else showWindow(win);
     };
 
-    const trayMenu = Menu.buildFromTemplate([
-        {
-            label: "Open",
-            click() {
-                showWindow(win);
-            }
-        },
-        {
-            label: "About",
-            click: createAboutWindow
-        },
-        { type: "separator" },
-        {
-            label: "Launch Arguments",
-            click: createArgumentsWindow
-        },
-        { type: "separator" },
-        {
-            label: "Repair Equicord",
-            async click() {
-                try {
-                    await downloadVencordAsar();
-                } catch (err) {
-                    console.error("[Tray] Repair Equicord failed:", err);
-                    dialog.showErrorBox(
-                        "Repair Equicord failed",
-                        `Could not download Equicord:\n\n${err instanceof Error ? err.message : String(err)}`
-                    );
-                    return;
+    const buildTrayMenu = () =>
+        Menu.buildFromTemplate([
+            {
+                label: t("app.open"),
+                click() {
+                    showWindow(win);
                 }
-                destroyTray();
-                relaunch();
+            },
+            {
+                label: t("app.tray.about"),
+                click: createAboutWindow
+            },
+            { type: "separator" },
+            {
+                label: t("app.arguments"),
+                click: createArgumentsWindow
+            },
+            { type: "separator" },
+            {
+                label: t("app.repairEquicord"),
+                async click() {
+                    try {
+                        await downloadVencordAsar();
+                    } catch (err) {
+                        showRepairError(err);
+                        return;
+                    }
+                    destroyTray();
+                    relaunch();
+                }
+            },
+            {
+                label: t("app.reset"),
+                async click() {
+                    await clearData(win);
+                }
+            },
+            { type: "separator" },
+            {
+                label: t("app.restart"),
+                click() {
+                    destroyTray();
+                    relaunch();
+                }
+            },
+            {
+                label: t("app.quit"),
+                click() {
+                    setIsQuitting(true);
+                    app.quit();
+                }
             }
-        },
-        {
-            label: "Reset Equibop",
-            async click() {
-                await clearData(win);
-            }
-        },
-        { type: "separator" },
-        {
-            label: "Restart",
-            click() {
-                destroyTray();
-                relaunch();
-            }
-        },
-        {
-            label: "Quit",
-            click() {
-                setIsQuitting(true);
-                app.quit();
-            }
-        }
-    ]);
+        ]);
 
     await waitForStatusNotifierHost();
     if (Settings.store.tray === false) return;
@@ -398,10 +400,12 @@ export async function initTray(win: BrowserWindow, setIsQuitting: (val: boolean)
         if (isLinux) {
             tray.on("click", onTrayClick);
             tray.on("right-click", () => {
-                tray!.popUpContextMenu(trayMenu);
+                tray!.popUpContextMenu(buildTrayMenu());
             });
         } else {
-            tray.setContextMenu(trayMenu);
+            const updateMenu = () => tray?.setContextMenu(buildTrayMenu());
+            updateMenu();
+            stopLocaleUpdates = onLocaleChange(updateMenu);
             tray.on("click", onTrayClick);
         }
     } catch (e) {

@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { Button, ErrorBoundary } from "@equicord/types/components";
-import { openKeybindsModal } from "renderer/globalShortcuts/ShortcutSettings";
+import { ErrorBoundary } from "@equicord/types/components";
+import { KeybindsButton } from "renderer/globalShortcuts/ShortcutSettings";
 
 import { addPatch } from "./shared";
 
@@ -46,8 +46,5 @@ addPatch({
         }
     ],
 
-    renderKeybindsButton: ErrorBoundary.wrap(
-        () => <Button onClick={() => openKeybindsModal()}>Configure Global Keybinds</Button>,
-        { noop: true }
-    )
+    renderKeybindsButton: ErrorBoundary.wrap(() => <KeybindsButton />, { noop: true })
 });

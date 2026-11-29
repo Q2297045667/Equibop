@@ -9,8 +9,10 @@ import { classNameFactory } from "@equicord/types/api/Styles";
 import { Divider, ErrorBoundary, Text } from "@equicord/types/components";
 import { ComponentType } from "react";
 import { KeybindsButton } from "renderer/globalShortcuts/ShortcutSettings";
+import { t, useLocale } from "renderer/i18n";
 import { getValueAndOnChange, Settings, useSettings } from "renderer/settings";
 import { isMac } from "renderer/utils";
+import type { MessageKey } from "shared/i18n";
 
 import { AutoStartToggle } from "./AutoStartToggle";
 import { DeveloperOptionsButton } from "./DeveloperOptions";
@@ -25,8 +27,8 @@ import { WindowsTransparencyControls } from "./WindowsTransparencyControls";
 
 interface BooleanSetting {
     key: keyof typeof Settings.store;
-    title: string;
-    description: string;
+    title: MessageKey;
+    description: MessageKey;
     disabled?(): boolean;
     invisible?(): boolean;
 }
@@ -35,147 +37,162 @@ export const cl = classNameFactory("vcd-settings-");
 
 export type SettingsComponent = ComponentType<{ settings: typeof Settings.store }>;
 
-const SettingsOptions: Record<string, Array<BooleanSetting | SettingsComponent>> = {
-    "Discord Branch": [DiscordBranchPicker],
-    "System Startup & Performance": [
-        AutoStartToggle,
-        {
-            key: "hardwareAcceleration",
-            title: "Hardware Acceleration",
-            description: "Enable hardware acceleration"
-        },
-        {
-            key: "hardwareVideoAcceleration",
-            title: "Video Hardware Decoding",
-            description:
-                "Use your GPU to decode video, like streams you watch. This can improve performance, but may cause graphical glitches.",
-            disabled: () => !Settings.store.hardwareAcceleration
-        },
-        {
-            key: "hardwareVideoEncoding",
-            title: "Video Hardware Encoding",
-            description:
-                "Use your GPU to encode your screenshare. This lowers CPU usage, but on some drivers (for example AMD with Mesa 24.3 or newer) viewers will be stuck loading your stream forever.",
-            disabled: () => !Settings.store.hardwareAcceleration
-        }
+const SettingsOptions: Array<[title: MessageKey, options: Array<BooleanSetting | SettingsComponent>]> = [
+    ["settings.category.discordBranch", [DiscordBranchPicker]],
+    [
+        "settings.category.startupPerformance",
+        [
+            AutoStartToggle,
+            {
+                key: "hardwareAcceleration",
+                title: "settings.hardwareAcceleration.title",
+                description: "settings.hardwareAcceleration.description"
+            },
+            {
+                key: "hardwareVideoAcceleration",
+                title: "settings.hardwareVideoAcceleration.title",
+                description: "settings.hardwareVideoAcceleration.description",
+                disabled: () => !Settings.store.hardwareAcceleration
+            },
+            {
+                key: "hardwareVideoEncoding",
+                title: "settings.hardwareVideoEncoding.title",
+                description: "settings.hardwareVideoEncoding.description",
+                disabled: () => !Settings.store.hardwareAcceleration
+            }
+        ]
     ],
-    "User Interface": [
-        {
-            key: "nativeTitleBar",
-            title: "Native Titlebar",
-            description: "Enable the system titlebar in addition to Discord's custom one. Requires a full restart."
-        },
-        {
-            key: "staticTitle",
-            title: "Static Title",
-            description: 'Makes the window title "Equibop" instead of changing to the current page'
-        },
-        {
-            key: "enableMenu",
-            title: "Enable Menu Bar",
-            description: "Enables the application menu bar. Press ALT to toggle visibility.",
-            disabled: () => !Settings.store.nativeTitleBar
-        },
-        {
-            key: "enableShadow",
-            title: "Enable Window Shadow",
-            description: "Enables the window shadow. Requires a full restart.",
-            disabled: () => Settings.store.nativeTitleBar
-        },
-        {
-            key: "enableRoundedCorners",
-            title: "Enable Rounded Corners",
-            description: "Enables rounded corners. Requires a full restart.",
-            disabled: () => Settings.store.nativeTitleBar
-        },
-        {
-            key: "enableSplashScreen",
-            title: "Enable Splash Screen",
-            description:
-                "Shows a small splash screen while Equibop is loading. Disabling this option will show the main window earlier while it's still loading."
-        },
-        {
-            key: "splashTheming",
-            title: "Splash theming",
-            description: "Adapt the splash window colors to your custom theme"
-        },
-        {
-            key: "splashProgress",
-            title: "Show progress bar in Splash",
-            description: "Adds a fancy progress bar to the splash window"
-        },
-        WindowsTransparencyControls,
-        UserAssetsButton
+    [
+        "settings.category.userInterface",
+        [
+            {
+                key: "nativeTitleBar",
+                title: "settings.nativeTitleBar.title",
+                description: "settings.nativeTitleBar.description"
+            },
+            {
+                key: "staticTitle",
+                title: "settings.staticTitle.title",
+                description: "settings.staticTitle.description"
+            },
+            {
+                key: "enableMenu",
+                title: "settings.enableMenu.title",
+                description: "settings.enableMenu.description",
+                disabled: () => !Settings.store.nativeTitleBar
+            },
+            {
+                key: "enableShadow",
+                title: "settings.enableShadow.title",
+                description: "settings.enableShadow.description",
+                disabled: () => Settings.store.nativeTitleBar
+            },
+            {
+                key: "enableRoundedCorners",
+                title: "settings.enableRoundedCorners.title",
+                description: "settings.enableRoundedCorners.description",
+                disabled: () => Settings.store.nativeTitleBar
+            },
+            {
+                key: "enableSplashScreen",
+                title: "settings.enableSplashScreen.title",
+                description: "settings.enableSplashScreen.description"
+            },
+            {
+                key: "splashTheming",
+                title: "settings.splashTheming.title",
+                description: "settings.splashTheming.description"
+            },
+            {
+                key: "splashProgress",
+                title: "settings.splashProgress.title",
+                description: "settings.splashProgress.description"
+            },
+            WindowsTransparencyControls,
+            UserAssetsButton
+        ]
     ],
-    Behaviour: [
-        {
-            key: "tray",
-            title: "Tray Icon",
-            description: "Add a tray icon for Equibop",
-            invisible: () => isMac
-        },
-        {
-            key: "minimizeToTray",
-            title: "Minimize to tray",
-            description: "Hitting X will make Equibop minimize to the tray instead of closing",
-            invisible: () => isMac,
-            disabled: () => !Settings.store.tray
-        },
-        {
-            key: "clickTrayToShowHide",
-            title: "Hide/Show on tray click",
-            description: "Left clicking tray icon will toggle the Equibop window visibility."
-        },
-        {
-            key: "disableMinSize",
-            title: "Disable minimum window size",
-            description: "Allows you to make the window as small as your heart desires"
-        },
-        {
-            key: "disableSmoothScroll",
-            title: "Disable smooth scrolling",
-            description: "Disables smooth scrolling"
-        },
-        KeybindsButton
+    [
+        "settings.category.behaviour",
+        [
+            {
+                key: "tray",
+                title: "settings.tray.title",
+                description: "settings.tray.description",
+                invisible: () => isMac
+            },
+            {
+                key: "minimizeToTray",
+                title: "settings.minimizeToTray.title",
+                description: "settings.minimizeToTray.description",
+                invisible: () => isMac,
+                disabled: () => !Settings.store.tray
+            },
+            {
+                key: "clickTrayToShowHide",
+                title: "settings.clickTrayToShowHide.title",
+                description: "settings.clickTrayToShowHide.description"
+            },
+            {
+                key: "disableMinSize",
+                title: "settings.disableMinSize.title",
+                description: "settings.disableMinSize.description"
+            },
+            {
+                key: "disableSmoothScroll",
+                title: "settings.disableSmoothScroll.title",
+                description: "settings.disableSmoothScroll.description"
+            },
+            KeybindsButton
+        ]
     ],
-    Notifications: [
-        NotificationBadgeToggle,
-        {
-            key: "enableTaskbarFlashing",
-            title: "Enable Taskbar Flashing",
-            description: "Flashes the app in your taskbar when you have new notifications."
-        }
+    [
+        "settings.category.notifications",
+        [
+            NotificationBadgeToggle,
+            {
+                key: "enableTaskbarFlashing",
+                title: "settings.enableTaskbarFlashing.title",
+                description: "settings.enableTaskbarFlashing.description"
+            }
+        ]
     ],
-    "Rich Presence": [
-        {
-            key: "arRPC",
-            title: "Rich Presence",
-            description: "Lets games and apps connect to Equibop for Rich Presence and game detection"
-        }
+    [
+        "settings.richPresence.title",
+        [
+            {
+                key: "arRPC",
+                title: "settings.richPresence.title",
+                description: "settings.richPresence.description"
+            }
+        ]
     ],
-    Miscellaneous: [
-        {
-            key: "middleClickAutoscroll",
-            title: "Middle Click Autoscroll",
-            description: "Enables middle-click scrolling (Requires a full restart)"
-        },
-        {
-            key: "openLinksWithElectron",
-            title: "Open Links in app (experimental)",
-            description: "Opens links in a new Equibop window instead of your web browser"
-        },
-        WebRTCIPHandlingPolicyPicker
+    [
+        "settings.category.miscellaneous",
+        [
+            {
+                key: "middleClickAutoscroll",
+                title: "settings.middleClickAutoscroll.title",
+                description: "settings.middleClickAutoscroll.description"
+            },
+            {
+                key: "openLinksWithElectron",
+                title: "settings.openLinksWithElectron.title",
+                description: "settings.openLinksWithElectron.description"
+            },
+            WebRTCIPHandlingPolicyPicker
+        ]
     ],
-    "Developer Options": [DeveloperOptionsButton]
-};
+    ["settings.category.developerOptions", [DeveloperOptionsButton]]
+];
 
 function SettingsSections() {
     const Settings = useSettings();
 
-    const sections = Object.entries(SettingsOptions).map(([title, settings], i, arr) => (
+    const sections = SettingsOptions.map(([title, settings], i, arr) => (
         <div key={title} className={cl("category")}>
             <Text size="lg" weight="semibold" tag="h3" className={cl("category-title")}>
-                {title}
+                {t(title)}
             </Text>
 
             <div className={cl("category-content")}>
@@ -187,8 +204,8 @@ function SettingsSections() {
 
                     return (
                         <VesktopSettingsSwitch
-                            title={title}
-                            description={description}
+                            title={t(title)}
+                            description={t(description)}
                             disabled={disabled?.()}
                             {...getValueAndOnChange(key)}
                             key={key}
@@ -204,18 +221,16 @@ function SettingsSections() {
     return <>{sections}</>;
 }
 
-export default ErrorBoundary.wrap(
-    function SettingsUI() {
-        return (
-            <section>
+export default function SettingsUI() {
+    const locale = useLocale();
+
+    return (
+        <section lang={locale}>
+            <ErrorBoundary message={t("settings.renderError")}>
                 <Updater />
                 <OutdatedVesktopWarning />
                 <SettingsSections />
-            </section>
-        );
-    },
-    {
-        message:
-            "Failed to render the Equibop Settings tab. If this issue persists, try to right click the Equibop tray icon, then click 'Repair Equicord'. And make sure your Equibop is up to date."
-    }
-);
+            </ErrorBoundary>
+        </section>
+    );
+}

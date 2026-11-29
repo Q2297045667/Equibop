@@ -14,6 +14,7 @@ import { STATIC_DIR } from "shared/paths";
 
 import { DATA_DIR } from "./constants";
 import { AppEvents } from "./events";
+import { t } from "./i18n";
 import { mainWin } from "./mainWindow";
 import { fileExistsAsync } from "./utils/fileExists";
 import { handle } from "./utils/ipcWrappers";
@@ -95,11 +96,11 @@ handle(IpcEvents.CHOOSE_USER_ASSET, async (_event, asset: UserAssetType, value?:
 
     const res = await dialog.showOpenDialog(mainWin, {
         properties: ["openFile"],
-        title: `Select an image to use as ${asset}`,
+        title: t("app.selectImage", { asset: t(`settings.assets.${asset}`) }),
         defaultPath: app.getPath("pictures"),
         filters: [
             {
-                name: "Images",
+                name: t("app.images"),
                 extensions: ["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]
             }
         ]

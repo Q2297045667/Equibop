@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import type { MessageKey, MessageParams } from "../i18n";
+
 /**
  * A global keybind. Keys are KeyboardEvent.code names, except that left and right modifiers
  * are merged into "Control", "Shift", "Alt" and "Meta", and mouse buttons are "Mouse3" to "Mouse5"
@@ -35,20 +37,9 @@ export const ACTION_MAP = {
 
 export type ShortcutAction = keyof typeof ACTION_MAP;
 
-export const ACTION_DESCRIPTIONS: Record<ShortcutAction, string> = {
-    pushToTalk: "Push to Talk (Normal)",
-    pushToTalkPriority: "Push to Talk (Priority)",
-    pushToMute: "Push to Mute",
-    vadPriority: "Voice Activity Priority",
-    toggleMute: "Toggle Mute",
-    toggleDeafen: "Toggle Deafen",
-    toggleVAD: "Toggle Push to Talk / Voice Activity",
-    toggleStreamerMode: "Toggle Streamer Mode",
-    toggleCamera: "Toggle Camera",
-    navigateBack: "Navigate Back",
-    navigateForward: "Navigate Forward",
-    disconnectFromVoiceChannel: "Disconnect from Voice Channel"
-};
+export function shortcutActionKey(action: ShortcutAction): `app.shortcuts.action.${ShortcutAction}` {
+    return `app.shortcuts.action.${action}`;
+}
 
 export const SHORTCUT_ACTIONS = Object.keys(ACTION_MAP) as ShortcutAction[];
 
@@ -89,7 +80,7 @@ export function sortKeys(keys: string[]) {
 }
 
 export interface PortalShortcut {
-    id: string;
+    id: ShortcutAction;
     description: string;
     trigger: string;
 }
@@ -97,7 +88,7 @@ export interface PortalShortcut {
 export interface KeybindStatus {
     /** "hook" listens to all input (Windows, macOS, X11). "portal" uses the GlobalShortcuts portal (Wayland) */
     backend: "hook" | "portal";
-    error?: string;
+    error?: string | { key: MessageKey; params?: MessageParams };
     /** macOS only. Accessibility permission is required to listen to input */
     needsPermission?: boolean;
     portalState?: "disabled" | "connecting" | "ready" | "unavailable";

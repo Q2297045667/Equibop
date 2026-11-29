@@ -13,17 +13,13 @@ import {
     useState,
     useStateFromStores
 } from "@equicord/types/webpack/common";
+import { t, useLocale } from "renderer/i18n";
 import { useSettings } from "renderer/settings";
 
 import { addPatch } from "./shared";
 
 let word: string;
 let corrections: string[];
-
-const displayNames = new Intl.DisplayNames(["en"], {
-    type: "language",
-    languageDisplay: "standard"
-});
 
 // Make spellcheck suggestions work
 addPatch({
@@ -56,20 +52,23 @@ addPatch({
 });
 
 addContextMenuPatch("textarea-context", children => {
+    const locale = useLocale();
     const spellCheckEnabled = useStateFromStores([SpellCheckStore], () => SpellCheckStore.isEnabled());
     const hasCorrections = Boolean(word && corrections?.length);
 
-    const availableLanguages = useMemo(
-        () =>
-            VesktopNative.spellcheck
-                .getAvailableLanguages()
-                .map(lang => ({
-                    name: lang,
-                    displayName: displayNames.of(lang) ?? lang
-                }))
-                .sort((a, b) => a.displayName.localeCompare(b.displayName)),
-        []
-    );
+    const availableLanguages = useMemo(() => {
+        const displayNames = new Intl.DisplayNames([locale], {
+            type: "language",
+            languageDisplay: "standard"
+        });
+        return VesktopNative.spellcheck
+            .getAvailableLanguages()
+            .map(lang => ({
+                name: lang,
+                displayName: displayNames.of(lang) ?? lang
+            }))
+            .sort((a, b) => a.displayName.localeCompare(b.displayName, locale));
+    }, [locale]);
 
     const [search, setSearch] = useState("");
     const filteredLanguages = useMemo(
@@ -103,23 +102,27 @@ addContextMenuPatch("textarea-context", children => {
                     <Menu.MenuSeparator />
                     <Menu.MenuItem
                         id="vcd-spellcheck-learn"
-                        label={`Add ${word} to dictionary`}
+                        label={t("renderer.spellCheck.addToDictionary", { word })}
                         action={() => VesktopNative.spellcheck.addToDictionary(word)}
                     />
                 </>
             )}
 
-            <Menu.MenuItem id="vcd-spellcheck-settings" label="Spellcheck Settings">
+            <Menu.MenuItem id="vcd-spellcheck-settings" label={t("renderer.spellCheck.settings")}>
                 <Menu.MenuCheckboxItem
                     id="vcd-spellcheck-enabled"
-                    label="Enable Spellcheck"
+                    label={t("renderer.spellCheck.enabled")}
                     checked={spellCheckEnabled}
                     action={() => {
                         FluxDispatcher.dispatch({ type: "SPELLCHECK_TOGGLE" });
                     }}
                 />
 
-                <Menu.MenuItem id="vcd-spellcheck-languages" label="Languages" disabled={!spellCheckEnabled}>
+                <Menu.MenuItem
+                    id="vcd-spellcheck-languages"
+                    label={t("renderer.spellCheck.languages")}
+                    disabled={!spellCheckEnabled}
+                >
                     <Menu.MenuControlItem
                         id="vcd-spellcheck-search"
                         control={(props, ref) => (

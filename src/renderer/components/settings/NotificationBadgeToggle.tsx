@@ -5,6 +5,7 @@
  */
 
 import { setBadge } from "renderer/appBadge";
+import { t } from "renderer/i18n";
 
 import { SettingsComponent } from "./Settings";
 import { VesktopSettingsSwitch } from "./VesktopSettingsSwitch";
@@ -13,8 +14,8 @@ export const NotificationBadgeToggle: SettingsComponent = ({ settings }) => {
     return (
         <>
             <VesktopSettingsSwitch
-                title="Notification Badge"
-                description="Show mention badge on the app icon"
+                title={t("settings.notificationBadge.title")}
+                description={t("settings.notificationBadge.description")}
                 value={settings.appBadge}
                 onChange={v => {
                     settings.appBadge = v;
@@ -24,8 +25,8 @@ export const NotificationBadgeToggle: SettingsComponent = ({ settings }) => {
             />
             {settings.appBadge && (
                 <VesktopSettingsSwitch
-                    title="Badge Only for Mentions"
-                    description="Show badge only for pings/mentions, not for unread messages"
+                    title={t("settings.badgeOnlyForMentions.title")}
+                    description={t("settings.badgeOnlyForMentions.description")}
                     value={settings.badgeOnlyForMentions}
                     onChange={v => {
                         settings.badgeOnlyForMentions = v;

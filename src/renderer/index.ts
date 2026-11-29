@@ -17,6 +17,7 @@ export * as Components from "./components";
 import { MediaEngineStore, VoiceActions } from "@equicord/types/webpack/common";
 
 import SettingsUi from "./components/settings/Settings";
+import { t } from "./i18n";
 import { VesktopLogger } from "./logger";
 import { Settings } from "./settings";
 export { Settings };
@@ -31,14 +32,16 @@ const { customEntries, customSections } = Vencord.Plugins.plugins.Settings as an
 
 customEntries.push({
     key: "equicord_equibop_settings",
-    title: "Equibop Settings",
+    get title() {
+        return t("app.settings");
+    },
     Component: SettingsUi,
     Icon: VesktopSettingsIcon
 });
 
 customSections.push(() => ({
     section: "EquibopSettings",
-    label: "Equibop Settings",
+    label: t("app.settings"),
     element: SettingsUi,
     className: "vc-equibop-settings"
 }));

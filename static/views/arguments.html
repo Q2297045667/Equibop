@@ -2,9 +2,10 @@
 <meta charset="utf-8" />
 
 <head>
-    <title>Launch Arguments</title>
+    <title data-i18n="views.arguments.title"></title>
 
     <link rel="stylesheet" href="./common.css" type="text/css" />
+    <script type="module" src="../dist/viewI18n.js"></script>
 
     <style>
         body {
@@ -105,32 +106,39 @@
 </head>
 
 <body>
-    <h1>Launch Arguments</h1>
-    <p>Space-separated Chromium / Electron flags passed to Discord on launch. Changes require a restart.</p>
+    <h1 data-i18n="views.arguments.title"></h1>
+    <p data-i18n="views.arguments.description"></p>
 
-    <div class="warning">
-        Only use arguments you understand. Incorrect arguments may cause instability or security issues.
-    </div>
+    <div class="warning" data-i18n="views.arguments.warning"></div>
 
     <input type="text" id="args" placeholder="--force_high_performance_gpu" />
 
     <div class="examples">
-        Common examples:
+        <span data-i18n="views.arguments.examples"></span>
         <ul>
-            <li><code>--force_high_performance_gpu</code> — prefer the discrete GPU on hybrid systems</li>
-            <li><code>--ozone-platform-hint=auto</code> — let Electron pick Wayland vs X11 (override auto-detect)</li>
             <li>
-                <code>--enable-features=VaapiVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxGL</code> — VA-API hardware
-                video decode (Linux)
+                <code>--force_high_performance_gpu</code>
+                <span data-i18n="views.arguments.discreteGpu"></span>
             </li>
-            <li><code>--disable-gpu</code> — disable hardware acceleration</li>
+            <li>
+                <code>--ozone-platform-hint=auto</code>
+                <span data-i18n="views.arguments.ozonePlatform"></span>
+            </li>
+            <li>
+                <code>--enable-features=VaapiVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxGL</code>
+                <span data-i18n="views.arguments.hardwareDecoding"></span>
+            </li>
+            <li>
+                <code>--disable-gpu</code>
+                <span data-i18n="views.arguments.disableGpu"></span>
+            </li>
         </ul>
     </div>
 
     <div id="buttons">
-        <button id="reset">Reset</button>
-        <button id="cancel">Cancel</button>
-        <button id="save">Save</button>
+        <button id="reset" data-i18n="views.arguments.reset"></button>
+        <button id="cancel" data-i18n="views.arguments.cancel"></button>
+        <button id="save" data-i18n="views.arguments.save"></button>
     </div>
 </body>
 

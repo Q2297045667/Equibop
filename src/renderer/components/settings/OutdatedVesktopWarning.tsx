@@ -6,6 +6,7 @@
 
 import { Button, Card, Heading, Paragraph } from "@equicord/types/components";
 import { useAwaiter } from "@equicord/types/utils";
+import { t } from "renderer/i18n";
 
 import { cl } from "./Settings";
 
@@ -16,10 +17,10 @@ export function OutdatedVesktopWarning() {
 
     return (
         <Card variant="warning" className={cl("updater-card")}>
-            <Heading tag="h4">Your Equibop is outdated!</Heading>
-            <Paragraph>Staying up to date is important for security and stability.</Paragraph>
+            <Heading tag="h4">{t("settings.updater.title")}</Heading>
+            <Paragraph>{t("settings.updater.description")}</Paragraph>
             <Button onClick={() => VesktopNative.app.openUpdater()} variant="secondary">
-                Open Updater
+                {t("settings.updater.open")}
             </Button>
         </Card>
     );

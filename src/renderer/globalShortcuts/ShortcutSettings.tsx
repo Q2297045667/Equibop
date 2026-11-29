@@ -20,13 +20,15 @@ import {
 } from "@equicord/types/components";
 import { classNameFactory, identity } from "@equicord/types/utils";
 import { Modal, openModal, React, Select, useEffect, useState } from "@equicord/types/webpack/common";
-import { SettingsComponent } from "renderer/components/settings/Settings";
+import type { RenderModalProps } from "@vencord/discord-types";
+import { TranslatedText } from "renderer/components/TranslatedText";
+import { t, useLocale } from "renderer/i18n";
 import { onIpcCommand } from "renderer/ipcCommands";
 import { reactiveValue } from "renderer/reactiveState";
 import { useSettings } from "renderer/settings";
 import { isLinux } from "renderer/utils";
 import { IpcCommands } from "shared/IpcEvents";
-import { ACTION_DESCRIPTIONS, KeyBind, KeybindStatus } from "shared/utils/keybind";
+import { KeyBind, KeybindStatus, SHORTCUT_ACTIONS, shortcutActionKey } from "shared/utils/keybind";
 
 import { keysToDisplay, loadKeyboardLayout, recordKeybind } from "./recordKeybind";
 
@@ -35,10 +37,9 @@ const cl = classNameFactory("vcd-shortcuts-");
 const keybindStatus = reactiveValue<KeybindStatus | null>(null);
 onIpcCommand(IpcCommands.KEYBINDS_STATUS, (status: KeybindStatus) => (keybindStatus.value = status));
 
-const ACTION_OPTIONS = [
-    { label: "Unassigned", value: "unassigned" },
-    ...Object.entries(ACTION_DESCRIPTIONS).map(([value, label]) => ({ label, value }))
-];
+function translateStatusError(error: KeybindStatus["error"]) {
+    return typeof error === "string" || !error ? error : t(error.key, error.params);
+}
 
 function ErrorCard({ children, onRetry }: { children: React.ReactNode; onRetry?(): void }) {
     return (
@@ -46,7 +47,7 @@ function ErrorCard({ children, onRetry }: { children: React.ReactNode; onRetry?(
             <Text size="md">{children}</Text>
             {onRetry && (
                 <Button size="small" variant="secondary" onClick={onRetry}>
-                    Retry
+                    {t("settings.shortcuts.retry")}
                 </Button>
             )}
         </Card>
@@ -79,15 +80,15 @@ function KeybindRecorder({
         }
     }
 
-    const display = keys.length ? keysToDisplay(keys, labels) : "No Keybind Set";
+    const display = keys.length ? keysToDisplay(keys, labels) : t("settings.shortcuts.noKeybind");
 
     return (
         <div className={cl("recorder")}>
             <Text size="md" weight={keys.length ? "semibold" : "normal"} className={cl("recorder-keys")}>
-                {controller ? "Press keys or mouse buttons..." : display}
+                {controller ? t("settings.shortcuts.pressKeys") : display}
             </Text>
             <Button size="small" variant="secondary" onClick={toggleRecording}>
-                {controller ? "Cancel" : "Record"}
+                {controller ? t("settings.shortcuts.cancel") : t("settings.shortcuts.record")}
             </Button>
         </div>
     );
@@ -105,13 +106,16 @@ function KeybindRow({
     return (
         <div className={cl("row")}>
             <Select
-                options={ACTION_OPTIONS}
+                options={[
+                    { label: t("settings.shortcuts.unassigned"), value: "unassigned" },
+                    ...SHORTCUT_ACTIONS.map(value => ({ label: t(shortcutActionKey(value)), value }))
+                ]}
                 isSelected={v => v === keybind.action}
                 select={action => onChange({ ...keybind, action })}
                 serialize={identity}
             />
             <KeybindRecorder keybind={keybind} onChange={recorded => onChange({ ...keybind, ...recorded })} />
-            <Button size="iconOnly" variant="secondary" aria-label="Delete Keybind" onClick={onDelete}>
+            <Button size="iconOnly" variant="secondary" aria-label={t("settings.shortcuts.delete")} onClick={onDelete}>
                 <DeleteIcon />
             </Button>
             <Switch checked={keybind.enabled} onChange={enabled => onChange({ ...keybind, enabled })} />
@@ -122,6 +126,7 @@ function KeybindRow({
 function HookKeybinds({ status }: { status: KeybindStatus }) {
     const settings = useSettings();
     const keybinds = settings.keyBinds ?? [];
+    const error = translateStatusError(status.error);
 
     const setKeybinds = (newKeybinds: KeyBind[]) => (settings.keyBinds = newKeybinds);
 
@@ -129,15 +134,13 @@ function HookKeybinds({ status }: { status: KeybindStatus }) {
         <>
             {status.needsPermission && (
                 <Card variant="warning" className={cl("card")}>
-                    <Text size="md">
-                        Equibop needs the Accessibility permission to detect your keybinds while it is not focused.
-                    </Text>
+                    <Text size="md">{t("settings.shortcuts.permissionDescription")}</Text>
                     <Button size="small" onClick={() => VesktopNative.keybinds.requestPermission()}>
-                        Grant Permission
+                        {t("settings.shortcuts.grantPermission")}
                     </Button>
                 </Card>
             )}
-            {status.error && <ErrorCard onRetry={() => VesktopNative.keybinds.retry()}>{status.error}</ErrorCard>}
+            {error && <ErrorCard onRetry={() => VesktopNative.keybinds.retry()}>{error}</ErrorCard>}
 
             {keybinds.map((keybind, i) => (
                 <KeybindRow
@@ -156,7 +159,7 @@ function HookKeybinds({ status }: { status: KeybindStatus }) {
                     ])
                 }
             >
-                Add Keybind
+                {t("settings.shortcuts.add")}
             </Button>
         </>
     );
@@ -175,40 +178,42 @@ function formatPortalTrigger(trigger: string) {
 function PortalKeybinds({ status }: { status: KeybindStatus }) {
     const settings = useSettings();
     const { portalState, portalShortcuts = [], portalConfigurable } = status;
+    const error = translateStatusError(status.error);
 
     return (
         <>
             <FormSwitch
-                title="Enable global shortcuts"
-                description="Registers Equibop's actions with your desktop environment, which lets you assign shortcuts to them. Your system may ask you to set them up."
+                title={t("settings.shortcuts.portal.enable")}
+                description={t("settings.shortcuts.portal.description")}
                 value={!!settings.globalShortcutsPortal}
                 onChange={v => (settings.globalShortcutsPortal = v)}
                 hideBorder
             />
 
-            {portalState === "connecting" && <Text size="md">Connecting to your desktop environment...</Text>}
+            {portalState === "connecting" && <Text size="md">{t("settings.shortcuts.portal.connecting")}</Text>}
 
             {portalState === "unavailable" && (
                 <ErrorCard onRetry={() => VesktopNative.keybinds.retry()}>
-                    Your desktop environment does not support global shortcuts. You can still bind actions with your
-                    compositor's keybinds instead, see below.
-                    {status.error && ` (${status.error})`}
+                    {t("settings.shortcuts.portal.unavailable")}
+                    {error && ` (${error})`}
                 </ErrorCard>
             )}
 
             {portalState === "ready" && (
                 <>
-                    {status.error && <ErrorCard>{status.error}</ErrorCard>}
+                    {error && <ErrorCard>{error}</ErrorCard>}
 
-                    <Table columns={["Action", "Shortcut"]}>
-                        {portalShortcuts.map(({ id, description, trigger }) => (
+                    <Table columns={[t("settings.shortcuts.action"), t("settings.shortcuts.shortcut")]}>
+                        {portalShortcuts.map(({ id, trigger }) => (
                             <tr key={id}>
-                                <Cell>{description}</Cell>
+                                <Cell>{t(shortcutActionKey(id))}</Cell>
                                 <Cell>
                                     {trigger ? (
                                         <InlineCode>{formatPortalTrigger(trigger)}</InlineCode>
                                     ) : (
-                                        <span className={cl("muted")}>Not assigned</span>
+                                        <span className={cl("muted")}>
+                                            {t("settings.shortcuts.portal.notAssigned")}
+                                        </span>
                                     )}
                                 </Cell>
                             </tr>
@@ -216,9 +221,11 @@ function PortalKeybinds({ status }: { status: KeybindStatus }) {
                     </Table>
 
                     {portalConfigurable ? (
-                        <Button onClick={() => VesktopNative.keybinds.configurePortal()}>Change Shortcuts</Button>
+                        <Button onClick={() => VesktopNative.keybinds.configurePortal()}>
+                            {t("settings.shortcuts.portal.configure")}
+                        </Button>
                     ) : (
-                        <Paragraph size="md">You can change these shortcuts in your system settings.</Paragraph>
+                        <Paragraph size="md">{t("settings.shortcuts.portal.systemSettings")}</Paragraph>
                     )}
                 </>
             )}
@@ -258,15 +265,16 @@ function ExternalTriggers() {
 
     return (
         <section className={cl("external")}>
-            <Heading tag="h3">Triggering actions from other programs</Heading>
+            <Heading tag="h3">{t("settings.shortcuts.external.title")}</Heading>
             <Paragraph size="md">
-                Useful for scripts or your compositor's keybinds. Add <InlineCode>:down</InlineCode> or{" "}
-                <InlineCode>:up</InlineCode> to only press or release an action, for example to bind push to talk to a
-                key press and its release.
+                <TranslatedText
+                    message="settings.shortcuts.external.description"
+                    slots={{ down: <InlineCode>:down</InlineCode>, up: <InlineCode>:up</InlineCode> }}
+                />
             </Paragraph>
 
             <div className={cl("external-section")}>
-                <Heading tag="h4">Comma</Heading>
+                <Heading tag="h4">{t("settings.shortcuts.external.commandLine")}</Heading>
                 <CodeBlock
                     lang="sh"
                     content={[
@@ -278,22 +286,25 @@ function ExternalTriggers() {
             </div>
 
             <div className={cl("external-section")}>
-                <Heading tag="h4">Socket</Heading>
+                <Heading tag="h4">{t("settings.shortcuts.external.socket")}</Heading>
                 <Paragraph size="md">
-                    Faster than the command line. Send one command per line to <InlineCode>{socketPath}</InlineCode>
+                    <TranslatedText
+                        message="settings.shortcuts.external.socketDescription"
+                        slots={{ socketPath: <InlineCode>{socketPath}</InlineCode> }}
+                    />
                 </Paragraph>
                 <CodeBlock lang="sh" content={`echo "run-shortcut toggleMute" | socat - UNIX-CONNECT:${socketPath}`} />
             </div>
 
             <div className={cl("external-section")}>
-                <Heading tag="h4">Actions</Heading>
-                <Table columns={["Name", "Action"]}>
-                    {Object.entries(ACTION_DESCRIPTIONS).map(([name, description]) => (
+                <Heading tag="h4">{t("settings.shortcuts.external.actions")}</Heading>
+                <Table columns={[t("settings.shortcuts.name"), t("settings.shortcuts.action")]}>
+                    {SHORTCUT_ACTIONS.map(name => (
                         <tr key={name}>
                             <Cell>
                                 <InlineCode>{name}</InlineCode>
                             </Cell>
-                            <Cell>{description}</Cell>
+                            <Cell>{t(shortcutActionKey(name))}</Cell>
                         </tr>
                     ))}
                 </Table>
@@ -327,13 +338,19 @@ function KeybindSettings() {
 export async function openKeybindsModal() {
     await loadKeyboardLayout().catch(e => console.error("Failed to get keyboard layout", e));
 
-    openModal(props => (
-        <Modal {...props} size="xl" title="Global Keybinds">
-            <KeybindSettings />
-        </Modal>
-    ));
+    openModal(props => <KeybindsModal modalProps={props} />);
 }
 
-export const KeybindsButton: SettingsComponent = () => (
-    <Button onClick={() => openKeybindsModal()}>Configure Global Keybinds</Button>
-);
+function KeybindsModal({ modalProps }: { modalProps: RenderModalProps }) {
+    useLocale();
+    return (
+        <Modal {...modalProps} size="xl" title={t("settings.shortcuts.title")}>
+            <KeybindSettings />
+        </Modal>
+    );
+}
+
+export function KeybindsButton() {
+    useLocale();
+    return <Button onClick={() => openKeybindsModal()}>{t("settings.shortcuts.configure")}</Button>;
+}

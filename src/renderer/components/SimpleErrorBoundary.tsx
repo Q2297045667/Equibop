@@ -7,6 +7,9 @@
 import { Card, ErrorBoundary, Heading, Paragraph, TextButton } from "@equicord/types/components";
 import { FluxDispatcher, InviteActions } from "@equicord/types/webpack/common";
 import type { PropsWithChildren } from "react";
+import { t, useLocale } from "renderer/i18n";
+
+import { TranslatedText } from "./TranslatedText";
 
 async function openSupportChannel() {
     const code = "wKgT9j2xfN";
@@ -25,14 +28,21 @@ async function openSupportChannel() {
 }
 
 function Fallback() {
+    useLocale();
     return (
         <Card variant="danger">
-            <Heading tag="h4">Something went wrong.</Heading>
+            <Heading tag="h4">{t("renderer.error.title")}</Heading>
             <Paragraph>
-                Please make sure Equicord and Equibop are fully up to date. You can get help in our{" "}
-                <TextButton variant="link" onClick={openSupportChannel}>
-                    Support Channel
-                </TextButton>
+                <TranslatedText
+                    message="renderer.error.supportMessage"
+                    slots={{
+                        supportLink: (
+                            <TextButton variant="link" onClick={openSupportChannel}>
+                                {t("renderer.error.supportChannel")}
+                            </TextButton>
+                        )
+                    }}
+                />
             </Paragraph>
         </Card>
     );

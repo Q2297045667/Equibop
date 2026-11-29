@@ -2,7 +2,7 @@
 <meta charset="utf-8" />
 
 <head>
-    <title>Equibop Updater</title>
+    <title data-i18n="views.updater.title"></title>
     <meta
         http-equiv="Content-Security-Policy"
         content="
@@ -18,37 +18,34 @@
 
 <body>
     <header>
-        <h1>An update is available!</h1>
+        <h1 data-i18n="views.updater.available"></h1>
     </header>
 
     <main>
         <p id="versions">
-            <span class="label">Current version:</span> <span id="current-version" class="value"></span>
-            <span class="label">New version:</span> <span id="new-version" class="value"></span>
+            <span class="label" data-i18n="views.updater.currentVersion"></span>
+            <span id="current-version" class="value"></span>
+            <span class="label" data-i18n="views.updater.newVersion"></span>
+            <span id="new-version" class="value"></span>
         </p>
-        <h2>Release Notes</h2>
+        <h2 data-i18n="views.updater.releaseNotes"></h2>
 
         <div id="release-notes"></div>
     </main>
 
     <footer>
         <section id="buttons">
-            <button id="update-button" class="green">Install update & restart</button>
-            <button id="later-button" class="grey">Remind me later</button>
-            <button id="ignore-button" class="grey">Ignore this update</button>
+            <button id="update-button" class="green" data-i18n="views.updater.install"></button>
+            <button id="later-button" class="grey" data-i18n="views.updater.later"></button>
+            <button id="ignore-button" class="grey" data-i18n="views.updater.ignore"></button>
         </section>
     </footer>
 
     <dialog id="update-dialog" closedby="none">
-        <h2>Downloading Update</h2>
-        <p>
-            Please wait while the update is being downloaded. Once the update finished downloading, it will
-            automatically install and Equibop will restart.
-        </p>
+        <h2 data-i18n="views.updater.downloading"></h2>
+        <p data-i18n="views.updater.downloadDescription"></p>
 
-        <p id="linux-note" class="hidden">
-            You will likely be prompted to enter your password. Do so to finish the update.
-        </p>
+        <p id="linux-note" class="hidden" data-i18n="views.updater.linuxNote"></p>
 
         <progress id="download-progress" value="0" max="100"></progress>
 
@@ -56,8 +53,8 @@
     </dialog>
 
     <dialog id="installing-dialog" closedby="none">
-        <h2>Installing Update</h2>
-        <p>Please wait while the update is being installed. Equibop will restart shortly.</p>
+        <h2 data-i18n="views.updater.installing"></h2>
+        <p data-i18n="views.updater.installDescription"></p>
 
         <div class="spinner-wrapper">
             <div class="spinner"></div>

@@ -12,6 +12,7 @@ import {
     type BrowserWindowConstructorOptions,
     dialog,
     Menu,
+    type MenuItem,
     type MenuItemConstructorOptions,
     type MessageBoxOptions,
     nativeTheme,
@@ -19,6 +20,7 @@ import {
     screen,
     session
 } from "electron";
+import { hasMessage, type MessageKey } from "shared/i18n";
 import { IpcCommands, IpcEvents } from "shared/IpcEvents";
 import { STATIC_DIR } from "shared/paths";
 import { debounce } from "shared/utils/debounce";
@@ -32,6 +34,7 @@ import { CommandLine } from "./cli";
 import { BrowserUserAgent, DEFAULT_HEIGHT, DEFAULT_WIDTH, isLinux, MIN_HEIGHT, MIN_WIDTH } from "./constants";
 import { AppEvents } from "./events";
 import { spoofGnu } from "./gnuSpoofing";
+import { onLocaleChange, t } from "./i18n";
 import { sendRendererCommand } from "./ipcCommands";
 import { initKeybindFifo } from "./keybindFifo";
 import { Settings, State, VencordSettings } from "./settings";
@@ -82,6 +85,12 @@ const [addVencordSettingsListener, removeVencordSettingsListeners] = makeSetting
 
 type MenuItemList = Array<MenuItemConstructorOptions | false>;
 
+function localizeDefaultMenu(item: MenuItem) {
+    const key = `app.menu.${item.role ?? item.label}`;
+    if (hasMessage(key)) item.label = t(key);
+    item.submenu?.items.forEach(localizeDefaultMenu);
+}
+
 function initMenuBar(win: BrowserWindow) {
     const isWindows = process.platform === "win32";
     const isDarwin = process.platform === "darwin";
@@ -89,27 +98,27 @@ function initMenuBar(win: BrowserWindow) {
 
     const subMenu = [
         {
-            label: "About Equibop",
+            label: t("app.about"),
             click: createAboutWindow
         },
         {
-            label: "Force Update Equicord",
+            label: t("app.forceUpdate"),
             async click() {
                 await downloadVencordAsar();
                 destroyTray();
                 relaunch();
             },
-            toolTip: "Equibop will automatically restart after this operation"
+            toolTip: t("app.restartTooltip")
         },
         {
-            label: "Reset Equibop",
+            label: t("app.reset"),
             async click() {
                 await clearData(win);
             },
-            toolTip: "Equibop will automatically restart after this operation"
+            toolTip: t("app.restartTooltip")
         },
         {
-            label: "Relaunch",
+            label: t("app.relaunch"),
             accelerator: "CmdOrCtrl+Shift+R",
             click() {
                 destroyTray();
@@ -123,7 +132,7 @@ function initMenuBar(win: BrowserWindow) {
                       type: "separator"
                   },
                   {
-                      label: "Settings",
+                      label: t("app.menu.settings"),
                       accelerator: "CmdOrCtrl+,",
                       async click() {
                           sendRendererCommand(IpcCommands.NAVIGATE_SETTINGS);
@@ -133,20 +142,23 @@ function initMenuBar(win: BrowserWindow) {
                       type: "separator"
                   },
                   {
-                      role: "hide"
+                      role: "hide",
+                      label: t("app.menu.hide")
                   },
                   {
-                      role: "hideOthers"
+                      role: "hideOthers",
+                      label: t("app.menu.hideOthers")
                   },
                   {
-                      role: "unhide"
+                      role: "unhide",
+                      label: t("app.menu.unhide")
                   },
                   {
                       type: "separator"
                   }
               ] satisfies MenuItemList)),
         {
-            label: "Quit",
+            label: t("app.quit"),
             accelerator: wantCtrlQ ? "CmdOrCtrl+Q" : void 0,
             visible: !isWindows,
             role: "quit",
@@ -155,7 +167,7 @@ function initMenuBar(win: BrowserWindow) {
             }
         },
         isWindows && {
-            label: "Quit",
+            label: t("app.quit"),
             accelerator: "Alt+F4",
             role: "quit",
             click() {
@@ -203,7 +215,7 @@ function initMenuBar(win: BrowserWindow) {
     ] satisfies MenuItemList;
 
     const menu = Menu.buildFromTemplate(menuItems.filter(isTruthy));
-
+    menu.items.slice(1).forEach(localizeDefaultMenu);
     Menu.setApplicationMenu(menu);
 }
 
@@ -476,6 +488,10 @@ function createMainWindow() {
         initTray(win, q => (isQuitting = q));
 
     initMenuBar(win);
+    win.once(
+        "closed",
+        onLocaleChange(() => initMenuBar(win))
+    );
     makeLinksOpenExternally(win);
     initNavigationGuard(win);
     initSettingsListeners(win);
@@ -529,7 +545,7 @@ export function openDeepLink(uri: string) {
 const retryDelay = 1000;
 function retryUrl(url: string, description: string) {
     console.log(`retrying in ${retryDelay}ms`);
-    updateSplashMessage(`Failed to load Discord: ${description}`);
+    updateSplashMessage("app.discordLoadFailed", { description });
     setTimeout(() => loadUrl(url), retryDelay);
 }
 
@@ -545,31 +561,32 @@ export async function showStartupError(error: unknown) {
     }
 
     const canRepair = !State.store.equicordDir;
-    const buttons = [...(canRepair ? ["Repair"] : []), "Quit", ...(hasMainWindow ? ["Dismiss"] : [])];
+    const choices: MessageKey[] = [];
+    if (canRepair) choices.push("app.repair");
+    choices.push("app.quit");
+    if (hasMainWindow) choices.push("app.dismiss");
 
     const options: MessageBoxOptions = {
         type: "error",
-        message: "Equibop failed to start",
-        detail: canRepair
-            ? `${error}\n\nRepair will re-download Equicord and restart Equibop.`
-            : `${error}\n\nYou are using a custom Equicord directory, make sure it contains a valid build.`,
-        buttons,
+        message: t("app.startFailed"),
+        detail: `${error}\n\n${canRepair ? t("app.repairHint") : t("app.customDirectoryHint")}`,
+        buttons: choices.map(key => t(key)),
         defaultId: 0,
-        cancelId: buttons.length - 1
+        cancelId: choices.length - 1
     };
 
     if (parent) {
         showWindow(parent);
     }
     const { response } = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
-    const choice = buttons[response];
+    const choice = choices[response];
 
-    if (choice === "Quit") {
+    if (choice === "app.quit") {
         return app.exit(1);
     }
 
-    if (choice === "Repair") {
-        updateSplashMessage("Repairing Equicord...");
+    if (choice === "app.repair") {
+        updateSplashMessage("app.repairing");
         downloadVencordAsar().then(relaunch, showStartupError);
     }
 }
@@ -618,7 +635,7 @@ export async function createWindows() {
     });
 
     mainWin.webContents.on("did-navigate", (_, url: string, responseCode: number) => {
-        updateSplashMessage(""); // clear the splash message
+        updateSplashMessage(); // clear the splash message
 
         // check url to ensure app doesn't loop
         if (responseCode >= 300 && new URL(url).pathname !== `/channels/@me`) {

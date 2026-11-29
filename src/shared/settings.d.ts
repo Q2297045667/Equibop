@@ -6,6 +6,7 @@
 
 import type { Rectangle } from "electron";
 
+import type { Locale } from "./i18n";
 import type { KeyBind } from "./utils/keybind";
 
 export interface Settings {
@@ -67,6 +68,7 @@ export interface Settings {
 }
 
 export interface State {
+    discordLocale?: Locale;
     maximized?: boolean;
     minimized?: boolean;
     windowBounds?: Rectangle;

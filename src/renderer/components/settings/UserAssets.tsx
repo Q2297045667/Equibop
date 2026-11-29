@@ -6,38 +6,44 @@
 
 import "./UserAssets.css";
 import { Button, FormSwitch, Text } from "@equicord/types/components";
-import { Margins, wordsFromCamel, wordsToTitle } from "@equicord/types/utils";
+import { Margins } from "@equicord/types/utils";
 import { Modal, openModal, showToast, useState } from "@equicord/types/webpack/common";
 import { UserAssetType } from "main/userAssets";
+import { t, useLocale } from "renderer/i18n";
 import { useSettings } from "renderer/settings";
+import type { MessageKey } from "shared/i18n";
 
 import { SettingsComponent } from "./Settings";
 
-const CUSTOMIZABLE_ASSETS: UserAssetType[] = [
-    "splash",
-    "tray",
-    "trayUnread",
-    "traySpeaking",
-    "trayIdle",
-    "trayMuted",
-    "trayDeafened"
-];
-
-export const UserAssetsButton: SettingsComponent = () => {
-    return <Button onClick={() => openAssetsModal()}>Customize App Assets</Button>;
+const CUSTOMIZABLE_ASSETS: Record<UserAssetType, MessageKey> = {
+    splash: "settings.assets.splash",
+    tray: "settings.assets.tray",
+    trayUnread: "settings.assets.trayUnread",
+    traySpeaking: "settings.assets.traySpeaking",
+    trayIdle: "settings.assets.trayIdle",
+    trayMuted: "settings.assets.trayMuted",
+    trayDeafened: "settings.assets.trayDeafened"
 };
 
-function openAssetsModal() {
-    openModal(props => (
-        <Modal {...props} size="md" title="User Assets">
-            <div className="vcd-user-assets">
-                {CUSTOMIZABLE_ASSETS.map(asset => (
+export const UserAssetsButton: SettingsComponent = () => {
+    return (
+        <Button onClick={() => openModal(props => <UserAssetsModal {...props} />)}>{t("settings.assets.open")}</Button>
+    );
+};
+
+const UserAssetsModal: Parameters<typeof openModal>[0] = props => {
+    const locale = useLocale();
+
+    return (
+        <Modal {...props} size="md" title={t("settings.assets.title")}>
+            <div lang={locale} className="vcd-user-assets">
+                {(Object.keys(CUSTOMIZABLE_ASSETS) as UserAssetType[]).map(asset => (
                     <Asset key={asset} asset={asset} />
                 ))}
             </div>
         </Modal>
-    ));
-}
+    );
+};
 
 function Asset({ asset }: { asset: UserAssetType }) {
     // cache busting
@@ -55,14 +61,14 @@ function Asset({ asset }: { asset: UserAssetType }) {
                 settings.splashPixelated = false;
             }
         } else if (res === "failed") {
-            showToast({ text: "Something went wrong. Please try again", variant: "critical" });
+            showToast({ text: t("settings.assets.failed"), variant: "critical" });
         }
     };
 
     return (
         <section>
             <Text size="md" weight="medium" tag="h3">
-                {wordsToTitle(wordsFromCamel(asset))}
+                {t(CUSTOMIZABLE_ASSETS[asset])}
             </Text>
             <div className="vcd-user-assets-asset">
                 <img
@@ -73,14 +79,14 @@ function Asset({ asset }: { asset: UserAssetType }) {
                 />
                 <div className="vcd-user-assets-actions">
                     <div className="vcd-user-assets-buttons">
-                        <Button onClick={onChooseAsset()}>Customize</Button>
+                        <Button onClick={onChooseAsset()}>{t("settings.assets.customize")}</Button>
                         <Button variant="secondary" onClick={onChooseAsset(null)}>
-                            Reset to default
+                            {t("settings.assets.reset")}
                         </Button>
                     </div>
                     {isSplash && (
                         <FormSwitch
-                            title="Nearest-Neighbor Scaling (for pixel art)"
+                            title={t("settings.assets.nearestNeighbor")}
                             value={settings.splashPixelated}
                             onChange={val => (settings.splashPixelated = val)}
                             className={Margins.top16}

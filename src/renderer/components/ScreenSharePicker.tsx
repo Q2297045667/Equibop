@@ -30,13 +30,14 @@ import {
 } from "@equicord/types/webpack/common";
 import { Node } from "@vencord/venmic";
 import type { Dispatch, SetStateAction } from "react";
+import { t, useLocale } from "renderer/i18n";
 import { State, useSettings, useVesktopState } from "renderer/settings";
 import { isLinux, isWindows } from "renderer/utils";
 
 import { SimpleErrorBoundary } from "./SimpleErrorBoundary";
+import { TranslatedText } from "./TranslatedText";
 
 const StreamResolutions = ["480", "720", "1080", "1440", "2160", "0"] as const;
-const StreamResolutionLabels = ["480", "720", "1080", "1440", "2160", "Source"];
 const StreamFps = ["15", "30", "60"] as const;
 
 const cl = classNameFactory("vcd-screen-picker-");
@@ -45,6 +46,11 @@ export type StreamResolution = (typeof StreamResolutions)[number];
 export type StreamFps = (typeof StreamFps)[number];
 
 type SpecialSource = "None" | "Entire System";
+
+const specialSourceLabelKeys = {
+    None: "renderer.screenShare.audio.none",
+    "Entire System": "renderer.screenShare.audio.entireSystem"
+} as const;
 
 type AudioSource = SpecialSource | Node;
 type AudioSources = SpecialSource | Node[];
@@ -197,71 +203,70 @@ function AudioSettingsModal({
     close: () => void;
     setAudioSources: (s: AudioSources) => void;
 }) {
+    useLocale();
     const Settings = useSettings();
 
     return (
         <Modal
             {...modalProps}
             size="md"
-            title="Audio Settings"
+            title={t("renderer.screenShare.audio.settings")}
             onClose={close}
-            actions={[{ text: "Back", variant: "secondary", onClick: close }]}
+            actions={[{ text: t("renderer.screenShare.back"), variant: "secondary", onClick: close }]}
         >
             <div className={cl("venmic-settings")}>
                 <FormSwitch
-                    title="Initial Mute"
-                    description="Fix an initial audio spike caused by chromium."
+                    title={t("renderer.screenShare.audio.initialMute")}
+                    description={t("renderer.screenShare.audio.initialMuteDescription")}
                     hideBorder
                     onChange={v => (Settings.audio = { ...Settings.audio, mute: v })}
                     value={Settings.audio?.mute ?? true}
                 />
                 <FormSwitch
-                    title="Microphone Workaround"
-                    description="Work around an issue that causes the microphone to be shared instead of the correct audio. Only enable if you're experiencing this issue."
+                    title={t("renderer.screenShare.audio.microphoneWorkaround")}
+                    description={t("renderer.screenShare.audio.microphoneWorkaroundDescription")}
                     hideBorder
                     onChange={v => (Settings.audio = { ...Settings.audio, workaround: v })}
                     value={Settings.audio?.workaround ?? false}
                 />
                 <FormSwitch
-                    title="Only Speakers"
-                    description={
-                        'When sharing entire desktop audio, only share apps that play to a speaker. You may want to disable this when using "mix bussing".'
-                    }
+                    title={t("renderer.screenShare.audio.onlySpeakers")}
+                    description={t("renderer.screenShare.audio.onlySpeakersDescription")}
                     hideBorder
                     onChange={v => (Settings.audio = { ...Settings.audio, onlySpeakers: v })}
                     value={Settings.audio?.onlySpeakers ?? true}
                 />
                 <FormSwitch
-                    title="Only Default Speakers"
+                    title={t("renderer.screenShare.audio.onlyDefaultSpeakers")}
                     description={
-                        <>
-                            When sharing entire desktop audio, only share apps that play to the <b>default</b> speakers.
-                            You may want to disable this when using "mix bussing".
-                        </>
+                        <TranslatedText
+                            message="renderer.screenShare.audio.onlyDefaultSpeakersDescription"
+                            slots={{
+                                defaultSpeaker: <b>{t("renderer.screenShare.audio.onlyDefaultSpeakersEmphasis")}</b>
+                            }}
+                        />
                     }
                     hideBorder
                     onChange={v => (Settings.audio = { ...Settings.audio, onlyDefaultSpeakers: v })}
                     value={Settings.audio?.onlyDefaultSpeakers ?? true}
                 />
                 <FormSwitch
-                    title="Ignore Inputs"
-                    description="Exclude nodes that are intended to capture audio."
+                    title={t("renderer.screenShare.audio.ignoreInputs")}
+                    description={t("renderer.screenShare.audio.ignoreInputsDescription")}
                     hideBorder
                     onChange={v => (Settings.audio = { ...Settings.audio, ignoreInputMedia: v })}
                     value={Settings.audio?.ignoreInputMedia ?? true}
                 />
                 <FormSwitch
-                    title="Ignore Virtual"
-                    description={
-                        'Exclude virtual nodes, such as nodes belonging to loopbacks. This might be useful when using "mix bussing".'
-                    }
+                    title={t("renderer.screenShare.audio.ignoreVirtual")}
+                    description={t("renderer.screenShare.audio.ignoreVirtualDescription")}
                     hideBorder
                     onChange={v => (Settings.audio = { ...Settings.audio, ignoreVirtual: v })}
                     value={Settings.audio?.ignoreVirtual ?? false}
                 />
                 <FormSwitch
-                    title="Ignore Devices"
-                    description="Exclude device nodes, such as nodes belonging to microphones or speakers."
+                    title={t("renderer.screenShare.audio.ignoreDevices")}
+                    description={t("renderer.screenShare.audio.ignoreDevicesDescription")}
                     hideBorder
                     onChange={v =>
                         (Settings.audio = {
@@ -273,8 +278,8 @@ function AudioSettingsModal({
                     value={Settings.audio?.ignoreDevices ?? true}
                 />
                 <FormSwitch
-                    title="Granular Selection"
-                    description="Allow to select applications more granularly."
+                    title={t("renderer.screenShare.audio.granularSelection")}
+                    description={t("renderer.screenShare.audio.granularSelectionDescription")}
                     hideBorder
                     onChange={value => {
                         Settings.audio = { ...Settings.audio, granularSelect: value };
@@ -283,12 +288,12 @@ function AudioSettingsModal({
                     value={Settings.audio?.granularSelect ?? false}
                 />
                 <FormSwitch
-                    title="Device Selection"
+                    title={t("renderer.screenShare.audio.deviceSelection")}
                     description={
-                        <>
-                            Allow to select devices such as microphones. Requires <b>Ignore Devices</b> to be turned
-                            off.
-                        </>
+                        <TranslatedText
+                            message="renderer.screenShare.audio.deviceSelectionDescription"
+                            slots={{ ignoreDevices: <b>{t("renderer.screenShare.audio.ignoreDevices")}</b> }}
+                        />
                     }
                     hideBorder
                     onChange={value => {
@@ -368,7 +373,7 @@ function StreamSettingsUi({
     return (
         <div>
             <Heading tag="h4" className={Margins.bottom8}>
-                What you're streaming
+                {t("renderer.screenShare.preview")}
             </Heading>
             <Card className={cl("card", "preview")}>
                 <img src={thumb} alt="" className={cl(isLinux ? "preview-img-linux" : "preview-img")} />
@@ -376,18 +381,18 @@ function StreamSettingsUi({
             </Card>
 
             <Heading tag="h4" className={Margins.bottom8}>
-                Stream Settings
+                {t("renderer.screenShare.settings")}
             </Heading>
 
             <Card className={cl("card")}>
                 <div className={cl("quality")}>
                     <section className={cl("quality-section")}>
                         <Heading tag="h5" className={Margins.bottom8}>
-                            Resolution
+                            {t("renderer.screenShare.resolution")}
                         </Heading>
                         <OptionRadio
                             options={StreamResolutions}
-                            labels={StreamResolutionLabels}
+                            labels={["480", "720", "1080", "1440", "2160", t("renderer.screenShare.sourceResolution")]}
                             settings={qualitySettings}
                             settingsKey="resolution"
                             onChange={value => (qualitySettings.resolution = value)}
@@ -396,7 +401,7 @@ function StreamSettingsUi({
 
                     <section className={cl("quality-section")}>
                         <Heading tag="h5" className={Margins.bottom8}>
-                            Frame Rate
+                            {t("renderer.screenShare.frameRate")}
                         </Heading>
                         <OptionRadio
                             options={StreamFps}
@@ -409,25 +414,27 @@ function StreamSettingsUi({
                 <div className={cl("quality")}>
                     <section className={cl("quality-section")}>
                         <Heading tag="h5" className={Margins.bottom8}>
-                            Content Type
+                            {t("renderer.screenShare.contentType")}
                         </Heading>
                         <div>
                             <OptionRadio
                                 options={["motion", "detail"]}
-                                labels={["Prefer Smoothness", "Prefer Clarity"]}
+                                labels={[
+                                    t("renderer.screenShare.preferSmoothness"),
+                                    t("renderer.screenShare.preferClarity")
+                                ]}
                                 settings={settings}
                                 settingsKey="contentHint"
                                 onChange={option => setSettings(s => ({ ...s, contentHint: option }))}
                             />
 
                             <Paragraph className={Margins.top8}>
-                                Choosing "Prefer Clarity" will result in a significantly lower framerate in exchange for
-                                a much sharper and clearer image.
+                                {t("renderer.screenShare.contentTypeDescription")}
                             </Paragraph>
                         </div>
                         {isWindows && (
                             <FormSwitch
-                                title="Stream With Audio"
+                                title={t("renderer.screenShare.withAudio")}
                                 hideBorder
                                 value={settings.audio}
                                 onChange={checked => setSettings(s => ({ ...s, audio: checked }))}
@@ -578,19 +585,25 @@ function AudioSourcePickerLinux({
     if (!sources.ok && sources.isGlibCxxOutdated) {
         return (
             <Paragraph>
-                Failed to retrieve Audio Sources because your C++ library is too old to run
-                <a href="https://github.com/Vencord/venmic" target="_blank" rel="noreferrer">
-                    venmic
-                </a>
-                . See{" "}
-                <a
-                    href="https://gist.github.com/Vendicated/b655044ffbb16b2716095a448c6d827a"
-                    target="_blank"
-                    rel="noreferrer"
-                >
-                    this guide
-                </a>{" "}
-                for possible solutions.
+                <TranslatedText
+                    message="renderer.screenShare.audio.oldCppLibraryWarning"
+                    slots={{
+                        venmic: (
+                            <a href="https://github.com/Vencord/venmic" target="_blank" rel="noreferrer">
+                                venmic
+                            </a>
+                        ),
+                        guide: (
+                            <a
+                                href="https://gist.github.com/Vendicated/b655044ffbb16b2716095a448c6d827a"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {t("renderer.screenShare.audio.guide")}
+                            </a>
+                        )
+                    }}
+                />
             </Paragraph>
         );
     }
@@ -598,18 +611,32 @@ function AudioSourcePickerLinux({
     if (!hasPipewirePulse && !ignorePulseWarning) {
         return (
             <Paragraph>
-                Could not find pipewire-pulse. See{" "}
-                <a
-                    href="https://gist.github.com/the-spyke/2de98b22ff4f978ebf0650c90e82027e#install"
-                    target="_blank"
-                    rel="noreferrer"
-                >
-                    this guide
-                </a>{" "}
-                on how to switch to pipewire. <br />
-                You can still continue, however, please{" "}
-                <b>beware that you can only share audio of apps that are running under pipewire</b>.{" "}
-                <a onClick={() => setIgnorePulseWarning(true)}>I know what I'm doing!</a>
+                <TranslatedText
+                    message="renderer.screenShare.audio.noPipeWireWarning"
+                    slots={{
+                        guide: (
+                            <a
+                                href="https://gist.github.com/the-spyke/2de98b22ff4f978ebf0650c90e82027e#install"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {t("renderer.screenShare.audio.guide")}
+                            </a>
+                        )
+                    }}
+                />
+                <br />
+                <TranslatedText
+                    message="renderer.screenShare.audio.pipeWireSharingWarning"
+                    slots={{
+                        restriction: <b>{t("renderer.screenShare.audio.pipeWireSharingRestriction")}</b>,
+                        continueLink: (
+                            <a onClick={() => setIgnorePulseWarning(true)}>
+                                {t("renderer.screenShare.audio.continue")}
+                            </a>
+                        )
+                    }}
+                />
             </Paragraph>
         );
     }
@@ -624,6 +651,11 @@ function AudioSourcePickerLinux({
               .map(target => mapToAudioItem(target, granularSelect, deviceSelect))
               .flat()
               .filter(uniqueName)
+              .map(({ name, value }) => ({
+                  label: isSpecialSource(value) ? t(specialSourceLabelKeys[value]) : name,
+                  value,
+                  default: value === "None"
+              }))
         : [];
 
     return (
@@ -631,15 +663,13 @@ function AudioSourcePickerLinux({
             <div className={cl("audio-sources")}>
                 <section>
                     <Heading tag="h5" className={Margins.bottom8}>
-                        {loading ? "Loading Sources..." : "Audio Sources"}
+                        {loading
+                            ? t("renderer.screenShare.audio.loadingSources")
+                            : t("renderer.screenShare.audio.sources")}
                     </Heading>
                     <SimpleErrorBoundary>
                         <Select
-                            options={allSources.map(({ name, value }) => ({
-                                label: name,
-                                value: value,
-                                default: name === "None"
-                            }))}
+                            options={allSources}
                             isSelected={isItemSelected(includeSources)}
                             select={updateItems(setIncludeSources, includeSources)}
                             serialize={JSON.stringify}
@@ -652,17 +682,11 @@ function AudioSourcePickerLinux({
                 {includeSources === "Entire System" && (
                     <section>
                         <Heading tag="h5" className={Margins.bottom8}>
-                            Exclude Sources
+                            {t("renderer.screenShare.audio.excludeSources")}
                         </Heading>
                         <SimpleErrorBoundary>
                             <Select
-                                options={allSources
-                                    .filter(x => x.name !== "Entire System")
-                                    .map(({ name, value }) => ({
-                                        label: name,
-                                        value: value,
-                                        default: name === "None"
-                                    }))}
+                                options={allSources.filter(({ value }) => value !== "Entire System")}
                                 isSelected={isItemSelected(excludeSources)}
                                 select={updateItems(setExcludeSources, excludeSources)}
                                 serialize={JSON.stringify}
@@ -677,11 +701,11 @@ function AudioSourcePickerLinux({
             <div className={cl("settings-buttons")}>
                 <Button variant="secondary" onClick={refreshAudioSources} className={cl("settings-button")}>
                     <RestartIcon className={cl("settings-button-icon")} />
-                    Refresh Audio Sources
+                    {t("renderer.screenShare.audio.refreshSources")}
                 </Button>
                 <Button variant="secondary" onClick={openSettings} className={cl("settings-button")}>
                     <CogWheel className={cl("settings-button-icon")} />
-                    Open Audio Settings
+                    {t("renderer.screenShare.audio.openSettings")}
                 </Button>
             </div>
         </>
@@ -701,6 +725,7 @@ function ModalComponent({
     close: () => void;
     skipPicker: boolean;
 }) {
+    useLocale();
     const [selected, setSelected] = useState<string | undefined>(skipPicker ? screens[0].id : void 0);
     const [settings, setSettings] = useState<StreamSettings>({
         contentHint: "motion",
@@ -725,13 +750,13 @@ function ModalComponent({
         <Modal
             {...modalProps}
             size="lg"
-            title="Screen Share Picker"
+            title={t("renderer.screenShare.title")}
             onClose={close}
             actions={[
-                { text: "Go Live", variant: "primary", disabled: !selected, onClick: goLive },
+                { text: t("renderer.screenShare.goLive"), variant: "primary", disabled: !selected, onClick: goLive },
                 selected && !skipPicker
-                    ? { text: "Back", variant: "secondary", onClick: () => setSelected(void 0) }
-                    : { text: "Cancel", variant: "secondary", onClick: close }
+                    ? { text: t("renderer.screenShare.back"), variant: "secondary", onClick: () => setSelected(void 0) }
+                    : { text: t("renderer.screenShare.cancel"), variant: "secondary", onClick: close }
             ]}
         >
             <div className={cl("modal")}>

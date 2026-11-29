@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { t } from "renderer/i18n";
 import { isMac, isWindows } from "renderer/utils";
 import { KeyBind, sortKeys } from "shared/utils/keybind";
 
@@ -56,13 +57,15 @@ const DISPLAY_NAMES: Record<string, string> = {
     Quote: "'",
     Comma: ",",
     Period: ".",
-    Slash: "/",
-    NumpadAdd: "Num +",
-    NumpadSubtract: "Num -",
-    NumpadMultiply: "Num *",
-    NumpadDivide: "Num /",
-    NumpadDecimal: "Num .",
-    NumpadEnter: "Num Enter"
+    Slash: "/"
+};
+
+const NUMPAD_SYMBOLS: Record<string, string> = {
+    Add: "+",
+    Subtract: "-",
+    Multiply: "*",
+    Divide: "/",
+    Decimal: "."
 };
 
 // Maps physical keys (KeyboardEvent.code) to what they type on the user's keyboard layout
@@ -108,8 +111,8 @@ function keyToDisplay(key: string, label?: string) {
     if (!match) return key;
 
     const [, prefix, rest] = match;
-    if (prefix === "Numpad") return `Num ${rest}`;
-    if (prefix === "Mouse") return `Mouse ${rest}`;
+    if (prefix === "Numpad") return t("settings.shortcuts.key.numpad", { key: NUMPAD_SYMBOLS[rest] ?? rest });
+    if (prefix === "Mouse") return t("settings.shortcuts.key.mouse", { key: rest });
     return rest;
 }
 

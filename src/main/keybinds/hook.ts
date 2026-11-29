@@ -7,6 +7,7 @@
 import { join } from "path";
 
 import { systemPreferences, utilityProcess } from "electron";
+import { type MessageKey, type MessageParams, translate } from "shared/i18n";
 import { KeyBind, KeybindStatus, ShortcutAction } from "shared/utils/keybind";
 
 import { IS_FLATPAK } from "../constants";
@@ -75,9 +76,9 @@ function onInput(input: HookInput) {
     }
 }
 
-function hookError(message: string) {
-    console.error("Failed to start input hook:", message);
-    return { error: `Failed to listen to input: ${message}` };
+function hookError(key: MessageKey, params?: MessageParams) {
+    console.error(translate("en-US", key, params));
+    return { error: { key, params } };
 }
 
 function startFlatpakHook() {
@@ -86,12 +87,12 @@ function startFlatpakHook() {
         serviceName: "Equibop Global Keybinds"
     });
 
-    function fail(message: string) {
+    function fail(key: MessageKey, params?: MessageParams) {
         stopHook();
-        setStatus(hookError(message));
+        setStatus(hookError(key, params));
     }
 
-    const timeout = setTimeout(() => fail("Input hook startup timed out"), 5000);
+    const timeout = setTimeout(() => fail("app.shortcuts.hookTimeout"), 5000);
     function stop() {
         clearTimeout(timeout);
         child.kill();
@@ -116,14 +117,14 @@ function startFlatpakHook() {
                 onInput(message.input);
                 break;
             case "error":
-                fail(message.message);
+                fail("app.shortcuts.hookError", { message: message.message });
                 break;
         }
     });
 
     child.on("exit", code => {
         if (stopInput === stop) {
-            fail(`Input hook process exited (code ${code})`);
+            fail("app.shortcuts.hookProcessExited", { code });
         }
     });
 
@@ -156,6 +157,8 @@ export function setHookBinds(newBinds: KeyBind[]): Omit<KeybindStatus, "backend"
         stopInput ??= IS_FLATPAK ? startFlatpakHook() : startNativeHook(onInput);
         return {};
     } catch (error) {
-        return hookError(error instanceof Error ? error.message : String(error));
+        return hookError("app.shortcuts.hookError", {
+            message: error instanceof Error ? error.message : String(error)
+        });
     }
 }

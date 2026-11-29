@@ -7,6 +7,7 @@
 import { Heading, Paragraph } from "@equicord/types/components";
 import { Margins } from "@equicord/types/utils";
 import { Select } from "@equicord/types/webpack/common";
+import { t } from "renderer/i18n";
 
 import { SimpleErrorBoundary } from "../SimpleErrorBoundary";
 import { SettingsComponent } from "./Settings";
@@ -17,28 +18,29 @@ export const WindowsTransparencyControls: SettingsComponent = ({ settings }) => 
     return (
         <div>
             <Heading tag="h5" className={Margins.bottom8}>
-                Transparency Options
+                {t("settings.transparency.title")}
             </Heading>
-            <Paragraph className={Margins.bottom8}>
-                Requires a full restart. You will need a theme that supports transparency for this to work.
-            </Paragraph>
+            <Paragraph className={Margins.bottom8}>{t("settings.transparency.description")}</Paragraph>
 
             <SimpleErrorBoundary>
                 <Select
-                    placeholder="None"
+                    placeholder={t("settings.transparency.none")}
                     options={[
                         {
-                            label: "None",
+                            label: t("settings.transparency.none"),
                             value: "none",
                             default: true
                         },
                         {
-                            label: "Mica (incorporates system theme + desktop wallpaper to paint the background)",
+                            label: t("settings.transparency.mica"),
                             value: "mica"
                         },
-                        { label: "Tabbed (variant of Mica with stronger background tinting)", value: "tabbed" },
                         {
-                            label: "Acrylic (blurs the window behind Equibop for a translucent background)",
+                            label: t("settings.transparency.tabbed"),
+                            value: "tabbed"
+                        },
+                        {
+                            label: t("settings.transparency.acrylic"),
                             value: "acrylic"
                         }
                     ]}

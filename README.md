@@ -22,6 +22,12 @@ You can join our [discord server](https://equicord.org/discord) for commits, cha
 - Command-line flags to toggle microphone and deafen status (Linux)
 - Custom Arguments from [this PR](https://github.com/Equicord/Equibop/pull/46)
 
+## Language / 界面语言
+
+Equibop follows the language selected in Discord's **User Settings → Language & Time**. Changes take effect immediately. Before Discord loads, Equibop uses the last synced language, or the system language on first launch. English is the fallback for unsupported languages.
+
+Equibop 会跟随 Discord **用户设置 → 语言和时间** 中的语言选择。切换后立即生效。启动时会沿用上次同步的语言，首次启动时跟随系统语言。当前支持英语和简体中文，其他语言使用英语。
+
 ## Equibop Arguments
 
 > [!NOTE]

@@ -5,9 +5,10 @@
  */
 
 import type { XDPGlobalShortcuts, XDPGlobalShortcutsEvent } from "libvesktop";
-import { ACTION_DESCRIPTIONS, isShortcutAction, SHORTCUT_ACTIONS } from "shared/utils/keybind";
+import { isShortcutAction, SHORTCUT_ACTIONS, shortcutActionKey } from "shared/utils/keybind";
 
 import { createXDPGlobalShortcuts, openGnomeAppSettings } from "../dbus";
+import { t } from "../i18n";
 import { setStatus, status, triggerAction } from "./actions";
 
 let session: XDPGlobalShortcuts | null = null;
@@ -19,7 +20,7 @@ function onEvent(...event: XDPGlobalShortcutsEvent) {
             break;
         case "ready":
             // The portal decides the triggers, so we register every action and let the user assign the ones they want
-            session?.bindShortcuts(SHORTCUT_ACTIONS.map(id => ({ id, description: ACTION_DESCRIPTIONS[id] })));
+            session?.bindShortcuts(SHORTCUT_ACTIONS.map(id => ({ id, description: t(shortcutActionKey(id)) })));
             setStatus({ ...status, portalState: "ready" });
             break;
         case "shortcuts": {
@@ -27,7 +28,7 @@ function onEvent(...event: XDPGlobalShortcutsEvent) {
             const triggers = new Map(event[1].map(s => [s.id, s.trigger]));
             const portalShortcuts = SHORTCUT_ACTIONS.map(id => ({
                 id,
-                description: ACTION_DESCRIPTIONS[id],
+                description: t(shortcutActionKey(id)),
                 trigger: triggers.get(id) ?? ""
             }));
             setStatus({ ...status, portalShortcuts, error: undefined });
@@ -65,7 +66,7 @@ export function setPortalEnabled(enabled: boolean) {
     setStatus({ portalState: "connecting" });
     try {
         session = createXDPGlobalShortcuts(onEvent);
-        if (!session) setStatus({ portalState: "unavailable", error: "Failed to load libvesktop" });
+        if (!session) setStatus({ portalState: "unavailable", error: { key: "app.shortcuts.libvesktopFailed" } });
     } catch (err) {
         console.error("Failed to create GlobalShortcuts portal session:", err);
         setStatus({ portalState: "unavailable", error: String(err) });
@@ -81,5 +82,5 @@ export function configurePortalShortcuts() {
     if ((status.portalVersion ?? 0) >= 2) return session?.configureShortcuts();
 
     if (IS_GNOME && !openGnomeAppSettings())
-        setStatus({ ...status, error: "Failed to open GNOME Settings. Find Equibop under Apps instead" });
+        setStatus({ ...status, error: { key: "app.shortcuts.gnomeSettingsFailed" } });
 }

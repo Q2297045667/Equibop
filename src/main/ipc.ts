@@ -21,6 +21,7 @@ import {
     session,
     shell
 } from "electron";
+import { isLocale } from "shared/i18n";
 import { STATIC_DIR } from "shared/paths";
 import { debounce } from "shared/utils/debounce";
 import { once } from "shared/utils/once";
@@ -31,6 +32,7 @@ import { autoStart } from "./autoStart";
 import { VENCORD_QUICKCSS_FILE, VENCORD_THEMES_DIR } from "./constants";
 import { AppEvents } from "./events";
 import { getPlatformSpoofInfo } from "./gnuSpoofing";
+import { getLocale, setDiscordLocale, t } from "./i18n";
 import { mainWin, showStartupError } from "./mainWindow";
 import { Settings, State } from "./settings";
 import { enableHardwareAcceleration } from "./startup";
@@ -68,6 +70,11 @@ if (IS_DEV) {
 handleSync(IpcEvents.GET_SETTINGS, () => Settings.plain);
 handleSync(IpcEvents.GET_VERSION, () => app.getVersion());
 handleSync(IpcEvents.GET_GIT_HASH, () => EQUIBOP_GIT_HASH);
+handleSync(IpcEvents.GET_LOCALE, getLocale);
+handle(IpcEvents.SET_DISCORD_LOCALE, (event, locale: unknown) => {
+    if (event.sender !== mainWin?.webContents || event.senderFrame !== event.sender.mainFrame) return;
+    if (isLocale(locale)) setDiscordLocale(locale);
+});
 handleSync(IpcEvents.GET_ENABLE_HARDWARE_ACCELERATION, () => enableHardwareAcceleration);
 
 handleSync(
@@ -146,6 +153,7 @@ handle(IpcEvents.SELECT_VENCORD_DIR, async (_e, value?: null) => {
     }
 
     const res = await dialog.showOpenDialog(mainWin!, {
+        title: t("app.selectInstallation"),
         properties: ["openDirectory"]
     });
     if (!res.filePaths.length) return "cancelled";

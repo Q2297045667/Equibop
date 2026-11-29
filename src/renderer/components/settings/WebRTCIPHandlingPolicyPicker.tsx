@@ -6,6 +6,7 @@
 
 import { Heading, Margins, Paragraph } from "@equicord/types/components";
 import { Select } from "@equicord/types/webpack/common";
+import { t } from "renderer/i18n";
 
 import { SimpleErrorBoundary } from "../SimpleErrorBoundary";
 import { SettingsComponent } from "./Settings";
@@ -15,23 +16,26 @@ export const WebRTCIPHandlingPolicyPicker: SettingsComponent = ({ settings }) =>
         <SimpleErrorBoundary>
             <div>
                 <Heading tag="h5" className={Margins.bottom8}>
-                    WebRTC IP Handling Policy
+                    {t("settings.webRTC.title")}
                 </Heading>
-                <Paragraph className={Margins.bottom8}>
-                    Changing this may help with voice connection issues on some networks, most notably VPNs like
-                    Tailscale.
-                </Paragraph>
+                <Paragraph className={Margins.bottom8}>{t("settings.webRTC.description")}</Paragraph>
                 <Select
-                    placeholder="Default"
+                    placeholder={t("settings.webRTC.default")}
                     options={[
-                        { label: "Default", value: "default", default: true },
-                        { label: "Default Public Interface Only", value: "default_public_interface_only" },
+                        { label: t("settings.webRTC.default"), value: "default", default: true },
+                        {
+                            label: t("settings.webRTC.publicOnly"),
+                            value: "default_public_interface_only"
+                        },
 
                         {
-                            label: "Default Public And Private Interfaces",
+                            label: t("settings.webRTC.publicAndPrivate"),
                             value: "default_public_and_private_interfaces"
                         },
-                        { label: "Disable Non-Proxied UDP", value: "disable_non_proxied_udp" }
+                        {
+                            label: t("settings.webRTC.disableNonProxiedUDP"),
+                            value: "disable_non_proxied_udp"
+                        }
                     ]}
                     closeOnSelect={true}
                     select={v => (settings.webRTCIPHandlingPolicy = v)}

@@ -2,9 +2,10 @@
 <meta charset="utf-8" />
 
 <head>
-    <title>Equibop Setup</title>
+    <title data-i18n="views.setup.title"></title>
 
     <link rel="stylesheet" href="./common.css" type="text/css" />
+    <script type="module" src="../dist/viewI18n.js"></script>
 
     <style>
         body {
@@ -109,54 +110,54 @@
 </head>
 
 <body>
-    <h1>Welcome to Equibop</h1>
-    <p>Let's customise your experience!</p>
+    <h1 data-i18n="views.setup.welcome"></h1>
+    <p data-i18n="views.setup.description"></p>
 
     <form>
         <label>
-            <h2>Discord Branch</h2>
+            <h2 data-i18n="views.setup.discordBranch"></h2>
             <select name="discordBranch">
-                <option value="stable">stable</option>
-                <option value="canary">canary</option>
-                <option value="ptb">ptb</option>
+                <option value="stable" data-i18n="views.setup.stable"></option>
+                <option value="canary" data-i18n="views.setup.canary"></option>
+                <option value="ptb" data-i18n="views.setup.ptb"></option>
             </select>
         </label>
 
         <label>
             <div>
-                <h2>Start with System</h2>
-                <span>Automatically open Equibop when your computer starts</span>
+                <h2 data-i18n="views.setup.autoStart"></h2>
+                <span data-i18n="views.setup.autoStartDescription"></span>
             </div>
             <input type="checkbox" name="autoStart" />
         </label>
 
         <label>
             <div>
-                <h2>Rich Presence</h2>
-                <span>Enable Rich presence (game activity)</span>
+                <h2 data-i18n="views.setup.richPresence"></h2>
+                <span data-i18n="views.setup.richPresenceDescription"></span>
             </div>
             <input type="checkbox" name="richPresence" checked />
         </label>
 
         <label>
             <div>
-                <h2>Import Settings</h2>
-                <span>Import Settings from existing Equicord install (if found)</span>
+                <h2 data-i18n="views.setup.importSettings"></h2>
+                <span data-i18n="views.setup.importSettingsDescription"></span>
             </div>
             <input type="checkbox" name="importSettings" checked />
         </label>
 
         <label>
             <div>
-                <h2>Minimise to Tray</h2>
-                <span>Minimise to Tray when closing</span>
+                <h2 data-i18n="views.setup.minimizeToTray"></h2>
+                <span data-i18n="views.setup.minimizeToTrayDescription"></span>
             </div>
             <input type="checkbox" name="minimizeToTray" checked />
         </label>
     </form>
     <div id="buttons">
-        <button id="cancel">Quit</button>
-        <button id="submit">Submit</button>
+        <button id="cancel" data-i18n="views.setup.quit"></button>
+        <button id="submit" data-i18n="views.setup.submit"></button>
     </div>
 </body>
 

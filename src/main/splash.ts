@@ -8,20 +8,23 @@ import { join } from "path";
 
 import { BrowserWindow } from "electron";
 import { SplashProps } from "shared/browserWinProperties";
+import type { MessageKey, MessageParams } from "shared/i18n";
 import { STATIC_DIR } from "shared/paths";
 
 import { DATA_DIR } from "./constants";
+import { onLocaleChange, t } from "./i18n";
 import { Settings } from "./settings";
 import { fileExistsAsync } from "./utils/fileExists";
+import { loadView } from "./vesktopStatic";
 
 export let splash: BrowserWindow | undefined;
-import { loadView } from "./vesktopStatic";
 
 const totalTasks = 9;
 let doneTasks = 0;
 
 let splashReady = false;
 const pendingSplashMessages: Array<[string, unknown]> = [];
+let splashMessage: { key: MessageKey; params?: MessageParams } | undefined;
 
 function sendToSplash(channel: string, payload: unknown) {
     if (!splash || splash.isDestroyed()) return;
@@ -30,6 +33,11 @@ function sendToSplash(channel: string, payload: unknown) {
     } else {
         pendingSplashMessages.push([channel, payload]);
     }
+}
+
+function refreshSplashMessage() {
+    if (!splashReady) return;
+    sendToSplash("update-splash-message", splashMessage ? t(splashMessage.key, splashMessage.params) : "");
 }
 
 export async function createSplashWindow(startMinimized = false) {
@@ -57,24 +65,6 @@ export async function createSplashWindow(startMinimized = false) {
     }
     if (splashPixelated) params.set("pixelated", "");
 
-    loadView(splash, "splash.html", params);
-
-    const customSplashPath = join(DATA_DIR, "userAssets", "splash");
-    const hasCustomSplash = await fileExistsAsync(customSplashPath);
-
-    if (!hasCustomSplash) {
-        splash.webContents.insertCSS(`
-            @keyframes spin {
-                from { transform: rotate(0deg); }
-                to { transform: rotate(-360deg); }
-            }
-
-            img {
-                animation: spin 2s linear infinite;
-            }
-        `);
-    }
-
     if (!splashProgress) {
         sendToSplash("set-splash-progress-visible", false);
     }
@@ -87,12 +77,34 @@ export async function createSplashWindow(startMinimized = false) {
             splash.webContents.send(channel, payload);
         }
         pendingSplashMessages.length = 0;
+        refreshSplashMessage();
     });
 
-    splash.on("closed", () => {
+    const unsubscribe = onLocaleChange(refreshSplashMessage);
+    splash.once("closed", () => {
+        unsubscribe();
         splashReady = false;
         pendingSplashMessages.length = 0;
+        splashMessage = undefined;
     });
+
+    loadView(splash, "splash.html", params);
+
+    const customSplashPath = join(DATA_DIR, "userAssets", "splash");
+    const hasCustomSplash = await fileExistsAsync(customSplashPath);
+
+    if (!hasCustomSplash && !splash.isDestroyed()) {
+        splash.webContents.insertCSS(`
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(-360deg); }
+            }
+
+            img {
+                animation: spin 2s linear infinite;
+            }
+        `);
+    }
 
     return splash;
 }
@@ -104,8 +116,10 @@ export function addSplashLog() {
     sendToSplash("update-splash-progress", percentage);
 }
 
-export function updateSplashMessage(message: string) {
-    sendToSplash("update-splash-message", message);
+export function updateSplashMessage(key?: MessageKey, params?: MessageParams) {
+    if (!splash || splash.isDestroyed()) return;
+    splashMessage = key ? { key, params } : undefined;
+    refreshSplashMessage();
 }
 
 export function getSplashWindow() {

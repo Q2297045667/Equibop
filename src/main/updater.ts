@@ -13,6 +13,7 @@ import { STATIC_DIR } from "shared/paths";
 import { Millis } from "shared/utils/millis";
 
 import { PORTABLE } from "./constants";
+import { t } from "./i18n";
 import { State } from "./settings";
 import { handle } from "./utils/ipcWrappers";
 import { makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
@@ -53,7 +54,7 @@ function openUpdater(update: UpdateInfo) {
     }
 
     updaterWindow = new BrowserWindow({
-        title: "Equibop Updater",
+        title: t("views.updater.title"),
         autoHideMenuBar: true,
         ...(process.platform === "win32"
             ? { icon: join(STATIC_DIR, "icon.ico") }

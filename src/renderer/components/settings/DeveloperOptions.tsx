@@ -5,58 +5,84 @@
  */
 
 import { Button, Heading, Paragraph, TextButton } from "@equicord/types/components";
-import { Margins, promptToRestart, useForceUpdater } from "@equicord/types/utils";
-import { Modal, openModal, showToast } from "@equicord/types/webpack/common";
-import { Settings } from "shared/settings";
+import { Margins, useForceUpdater } from "@equicord/types/utils";
+import { ConfirmModal, Modal, openModal, showToast } from "@equicord/types/webpack/common";
+import { TranslatedText } from "renderer/components/TranslatedText";
+import { t, useLocale } from "renderer/i18n";
 
 import { cl, SettingsComponent } from "./Settings";
 
-export const DeveloperOptionsButton: SettingsComponent = ({ settings }) => {
-    return <Button onClick={() => openDeveloperOptionsModal(settings)}>Open Developer Settings</Button>;
+export const DeveloperOptionsButton: SettingsComponent = () => {
+    return (
+        <Button onClick={() => openModal(props => <DeveloperOptionsModal {...props} />)}>
+            {t("settings.developer.open")}
+        </Button>
+    );
 };
 
-function openDeveloperOptionsModal(settings: Settings) {
-    openModal(props => (
-        <Modal {...props} size="md" title="Equibop Developer Options">
-            <div style={{ padding: "1em 0" }}>
-                <Heading tag="h5">Equicord Location</Heading>
-                <EquicordLocationPicker settings={settings} />
+const DeveloperOptionsModal: Parameters<typeof openModal>[0] = props => {
+    const locale = useLocale();
+
+    return (
+        <Modal {...props} size="md" title={t("settings.developer.title")}>
+            <div lang={locale} style={{ padding: "1em 0" }}>
+                <Heading tag="h5">{t("settings.developer.equicordLocation")}</Heading>
+                <EquicordLocationPicker />
 
                 <Heading tag="h5" className={Margins.top16}>
-                    Debugging
+                    {t("settings.developer.debugging")}
                 </Heading>
                 <div className={cl("button-grid")}>
-                    <Button onClick={() => VesktopNative.debug.launchGpu()}>Open chrome://gpu</Button>
+                    <Button onClick={() => VesktopNative.debug.launchGpu()}>{t("settings.developer.openGpu")}</Button>
                     <Button onClick={() => VesktopNative.debug.launchWebrtcInternals()}>
-                        Open chrome://webrtc-internals
+                        {t("settings.developer.openWebrtcInternals")}
                     </Button>
                 </div>
             </div>
         </Modal>
-    ));
-}
+    );
+};
 
-const EquicordLocationPicker: SettingsComponent = () => {
+const RestartModal: Parameters<typeof openModal>[0] = props => {
+    useLocale();
+
+    return (
+        <ConfirmModal
+            {...props}
+            title={t("settings.developer.restartTitle")}
+            subtitle={t("settings.developer.restartDescription")}
+            confirmText={t("settings.developer.restartNow")}
+            cancelText={t("settings.developer.restartLater")}
+            onConfirm={() => VesktopNative.app.relaunch()}
+        />
+    );
+};
+
+function EquicordLocationPicker() {
     const forceUpdate = useForceUpdater();
     const usingCustomEquicordDir = VesktopNative.fileManager.isUsingCustomVencordDir();
 
     return (
         <>
             <Paragraph>
-                Equicord files are loaded from{" "}
-                {usingCustomEquicordDir ? (
-                    <TextButton
-                        variant="link"
-                        onClick={e => {
-                            e.preventDefault();
-                            VesktopNative.fileManager.showCustomVencordDir();
-                        }}
-                    >
-                        a custom location
-                    </TextButton>
-                ) : (
-                    "the default location"
-                )}
+                <TranslatedText
+                    message="settings.developer.location"
+                    slots={{
+                        location: usingCustomEquicordDir ? (
+                            <TextButton
+                                variant="link"
+                                onClick={e => {
+                                    e.preventDefault();
+                                    VesktopNative.fileManager.showCustomVencordDir();
+                                }}
+                            >
+                                {t("settings.developer.customLocation")}
+                            </TextButton>
+                        ) : (
+                            t("settings.developer.defaultLocation")
+                        )
+                    }}
+                />
             </Paragraph>
             <div className={cl("button-grid")}>
                 <Button
@@ -67,11 +93,11 @@ const EquicordLocationPicker: SettingsComponent = () => {
                             case "cancelled":
                                 break;
                             case "ok":
-                                promptToRestart("relaunch");
+                                openModal(props => <RestartModal {...props} />);
                                 break;
                             case "invalid":
                                 showToast({
-                                    text: "You did not choose a valid Equicord install. Make sure you're selecting the dist dir!",
+                                    text: t("settings.developer.invalidLocation"),
                                     variant: "critical"
                                 });
                                 break;
@@ -79,7 +105,7 @@ const EquicordLocationPicker: SettingsComponent = () => {
                         forceUpdate();
                     }}
                 >
-                    Change
+                    {t("settings.developer.change")}
                 </Button>
                 <Button
                     size={"small"}
@@ -89,9 +115,9 @@ const EquicordLocationPicker: SettingsComponent = () => {
                         forceUpdate();
                     }}
                 >
-                    Reset
+                    {t("settings.developer.reset")}
                 </Button>
             </div>
         </>
     );
-};
+}

@@ -25,6 +25,7 @@ function migrateSettings(settings: any) {
 
     if (settings.arRPCDisabled === true) settings.arRPC = false;
     for (const key of [
+        "locale",
         "arRPCDisabled",
         "arRPCDebug",
         "arRPCProcessScanning",

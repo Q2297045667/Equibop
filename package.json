@@ -25,7 +25,7 @@
         "start": "bun run build && electron --enable-source-maps .",
         "start:dev": "bun run build:dev && electron --enable-source-maps .",
         "start:watch": "bun run build:dev && bun run scripts/startWatch.mts",
-        "test": "bun run lint && bun run fmt:check && bun run testTypes",
+        "test": "bun run lint && bun run fmt:check && bun run testTypes && bun test tests",
         "testTypes": "tsc --noEmit",
         "watch": "bun run build --watch",
         "generateMeta": "bun run scripts/utils/generateMeta.mts"

@@ -8,7 +8,9 @@ import { join } from "path";
 import { pathToFileURL } from "url";
 
 import { BrowserWindow, net } from "electron";
+import type { Locale } from "shared/i18n";
 
+import { getLocale, onLocaleChange } from "./i18n";
 import { isPathInDirectory } from "./utils/isPathInDirectory";
 
 const STATIC_DIR = join(__dirname, "..", "..", "static");
@@ -27,6 +29,24 @@ export function loadView(browserWindow: BrowserWindow, view: string, params?: UR
     if (params) {
         url.search = params.toString();
     }
+    url.searchParams.set("lang", getLocale());
 
-    return browserWindow.loadURL(url.toString());
+    const { webContents } = browserWindow;
+    const viewUrl = url.toString();
+    const updateLocale = (locale: Locale) => {
+        if (webContents.isDestroyed() || webContents.getURL() !== viewUrl) return;
+
+        webContents
+            .executeJavaScript(`
+                if (location.href === ${JSON.stringify(viewUrl)}) {
+                    window.dispatchEvent(new CustomEvent("equibop:locale-change", { detail: ${JSON.stringify(locale)} }));
+                }
+            `)
+            .catch(() => {});
+    };
+
+    browserWindow.once("closed", onLocaleChange(updateLocale));
+    webContents.on("did-finish-load", () => updateLocale(getLocale()));
+
+    return browserWindow.loadURL(viewUrl);
 }

@@ -8,14 +8,15 @@ import { writeFile } from "fs/promises";
 
 import { BrowserWindow, dialog } from "electron";
 import { MessageBoxChoice, RESET_MARKER_FILE } from "main/constants";
+import { t } from "main/i18n";
 
 import { relaunch } from "./relaunch";
 
 export async function clearData(win: BrowserWindow) {
     const { response } = await dialog.showMessageBox(win, {
-        message: "Are you sure you want to reset Equibop?",
-        detail: "This will log you out, clear caches and reset all your settings!\n\nEquibop will automatically restart after this operation.",
-        buttons: ["Yes", "No"],
+        message: t("app.confirmReset"),
+        detail: t("app.resetWarning"),
+        buttons: [t("app.yes"), t("app.no")],
         cancelId: MessageBoxChoice.Cancel,
         defaultId: MessageBoxChoice.Default,
         type: "warning"

@@ -5,6 +5,7 @@
  */
 
 import { Select } from "@equicord/types/webpack/common";
+import { t } from "renderer/i18n";
 
 import { SimpleErrorBoundary } from "../SimpleErrorBoundary";
 import { SettingsComponent } from "./Settings";
@@ -13,11 +14,11 @@ export const DiscordBranchPicker: SettingsComponent = ({ settings }) => {
     return (
         <SimpleErrorBoundary>
             <Select
-                placeholder="Stable"
+                placeholder={t("settings.branch.stable")}
                 options={[
-                    { label: "Stable", value: "stable", default: true },
-                    { label: "Canary", value: "canary" },
-                    { label: "PTB", value: "ptb" }
+                    { label: t("settings.branch.stable"), value: "stable", default: true },
+                    { label: t("settings.branch.canary"), value: "canary" },
+                    { label: t("settings.branch.ptb"), value: "ptb" }
                 ]}
                 closeOnSelect={true}
                 select={v => (settings.discordBranch = v)}
