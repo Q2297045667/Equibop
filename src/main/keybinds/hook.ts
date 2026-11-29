@@ -7,10 +7,11 @@
 import { join } from "path";
 
 import { systemPreferences, utilityProcess } from "electron";
-import { type MessageKey, type MessageParams, translate } from "shared/i18n";
+import type { MessageKey, MessageParams } from "shared/i18n";
 import { KeyBind, KeybindStatus, ShortcutAction } from "shared/utils/keybind";
 
 import { IS_FLATPAK } from "../constants";
+import { translate } from "../i18n";
 import { setStatus, triggerAction } from "./actions";
 import { HookInput, HookMessage, startNativeHook } from "./nativeHook";
 

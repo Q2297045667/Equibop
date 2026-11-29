@@ -68,8 +68,18 @@
             "!node_modules",
             "dist/js",
             "static",
+            "!static/locales/**",
             "package.json",
             "LICENSE"
+        ],
+        "extraResources": [
+            {
+                "from": "static/locales",
+                "to": "static/locales",
+                "filter": [
+                    "*.json"
+                ]
+            }
         ],
         "protocols": {
             "name": "Discord",

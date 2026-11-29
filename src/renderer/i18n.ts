@@ -6,11 +6,12 @@
 
 import { filters, waitFor } from "@equicord/types/webpack";
 import { type LocaleStore, React } from "@equicord/types/webpack/common";
-import { createI18n, type Locale, resolveLocale } from "shared/i18n";
+import { canonicalizeLocale, createI18n, type Locale } from "shared/i18n";
 
 import { VesktopLogger } from "./logger";
 
-const i18n = createI18n(() => VesktopNative.app.getLocale());
+const { locale, catalogs } = VesktopNative.app.getTranslationData();
+const i18n = createI18n(catalogs, () => [locale]);
 export const { getLocale, t } = i18n;
 
 export function useLocale() {
@@ -20,15 +21,14 @@ export function useLocale() {
 waitFor(filters.byStoreName("LocaleStore"), (store: typeof LocaleStore) => {
     let lastReported: Locale | undefined;
     function syncLocale() {
-        if (!store.locale) return;
-        const next = resolveLocale([store.locale]);
-        if (next === lastReported) return;
-        lastReported = next;
-        VesktopNative.app.setDiscordLocale(next).catch(error => {
-            if (lastReported === next) lastReported = undefined;
+        const requested = canonicalizeLocale(store.locale);
+        if (!requested || requested === lastReported) return;
+        lastReported = requested;
+        VesktopNative.app.setDiscordLocale(requested).catch(error => {
+            if (lastReported === requested) lastReported = undefined;
             VesktopLogger.warn("Failed to sync the Discord locale", error);
         });
-        i18n.setLocale(next);
+        i18n.setLocale(i18n.resolveLocale([requested]));
     }
     store.addChangeListener(syncLocale);
     syncLocale();

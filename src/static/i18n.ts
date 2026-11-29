@@ -4,11 +4,32 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { createI18n, hasMessage, resolveLocale } from "shared/i18n";
+import { createI18n, type TranslationData } from "shared/i18n";
 
-const preferredLocale = new URLSearchParams(location.search).get("lang");
-const i18n = createI18n(() => resolveLocale(preferredLocale ? [preferredLocale] : []));
+const pendingLocales: string[] = [];
+let applyLocale = (locale: string) => {
+    pendingLocales.push(locale);
+};
+
+window.addEventListener("equibop:locale-change", event => {
+    if (event instanceof CustomEvent && typeof event.detail === "string") applyLocale(event.detail);
+});
+
+const response = await fetch("/i18n.json");
+if (!response.ok) throw new Error(`Could not load translations (${response.status})`);
+
+const { catalogs, locale } = (await response.json()) as TranslationData;
+const i18n = createI18n(catalogs, () => [locale]);
 export const { t, onLocaleChange } = i18n;
+
+applyLocale = locale => {
+    if (i18n.isLocale(locale)) i18n.setLocale(locale);
+};
+
+// A locale notification can arrive while the catalog request is still in flight.
+const latestLocale = pendingLocales.findLast(i18n.isLocale);
+if (latestLocale) applyLocale(latestLocale);
+pendingLocales.length = 0;
 
 const elements = document.querySelectorAll<HTMLElement>("[data-i18n]");
 
@@ -16,15 +37,9 @@ function render() {
     document.documentElement.lang = i18n.getLocale();
     for (const element of elements) {
         const { i18n: key } = element.dataset;
-        if (key && hasMessage(key)) element.textContent = t(key);
+        if (key && i18n.hasMessage(key)) element.textContent = t(key);
     }
 }
 
 render();
 i18n.onLocaleChange(render);
-
-window.addEventListener("equibop:locale-change", event => {
-    if (!(event instanceof CustomEvent) || typeof event.detail !== "string") return;
-
-    i18n.setLocale(resolveLocale([event.detail]));
-});

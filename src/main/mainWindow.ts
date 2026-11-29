@@ -20,7 +20,7 @@ import {
     screen,
     session
 } from "electron";
-import { hasMessage, type MessageKey } from "shared/i18n";
+import type { MessageKey } from "shared/i18n";
 import { IpcCommands, IpcEvents } from "shared/IpcEvents";
 import { STATIC_DIR } from "shared/paths";
 import { debounce } from "shared/utils/debounce";
@@ -34,7 +34,7 @@ import { CommandLine } from "./cli";
 import { BrowserUserAgent, DEFAULT_HEIGHT, DEFAULT_WIDTH, isLinux, MIN_HEIGHT, MIN_WIDTH } from "./constants";
 import { AppEvents } from "./events";
 import { spoofGnu } from "./gnuSpoofing";
-import { onLocaleChange, t } from "./i18n";
+import { hasMessage, onLocaleChange, t } from "./i18n";
 import { sendRendererCommand } from "./ipcCommands";
 import { initKeybindFifo } from "./keybindFifo";
 import { Settings, State, VencordSettings } from "./settings";

@@ -10,12 +10,16 @@ import { pathToFileURL } from "url";
 import { BrowserWindow, net } from "electron";
 import type { Locale } from "shared/i18n";
 
-import { getLocale, onLocaleChange } from "./i18n";
+import { getLocale, getTranslationData, onLocaleChange } from "./i18n";
 import { isPathInDirectory } from "./utils/isPathInDirectory";
 
 const STATIC_DIR = join(__dirname, "..", "..", "static");
 
 export async function handleVesktopStaticProtocol(path: string) {
+    if (path === "/i18n.json") {
+        return Response.json(getTranslationData(), { headers: { "Cache-Control": "no-store" } });
+    }
+
     const fullPath = join(STATIC_DIR, path);
     if (!isPathInDirectory(fullPath, STATIC_DIR)) {
         return new Response(null, { status: 404 });
@@ -29,8 +33,6 @@ export function loadView(browserWindow: BrowserWindow, view: string, params?: UR
     if (params) {
         url.search = params.toString();
     }
-    url.searchParams.set("lang", getLocale());
-
     const { webContents } = browserWindow;
     const viewUrl = url.toString();
     const updateLocale = (locale: Locale) => {

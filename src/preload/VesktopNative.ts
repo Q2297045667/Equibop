@@ -7,7 +7,7 @@
 import type { Node } from "@vencord/venmic";
 import { ipcRenderer } from "electron/renderer";
 import type { IpcMessage, IpcResponse } from "main/ipcCommands";
-import type { Locale } from "shared/i18n";
+import type { Locale, TranslationData } from "shared/i18n";
 import type { Settings } from "shared/settings";
 import type { KeybindStatus } from "shared/utils/keybind";
 
@@ -33,6 +33,7 @@ export const VesktopNative = {
         relaunch: () => invoke<void>(IpcEvents.RELAUNCH),
         getVersion: () => sendSync<void>(IpcEvents.GET_VERSION),
         getGitHash: () => sendSync<string>(IpcEvents.GET_GIT_HASH),
+        getTranslationData: () => sendSync<TranslationData>(IpcEvents.GET_TRANSLATION_DATA),
         getLocale: () => sendSync<Locale>(IpcEvents.GET_LOCALE),
         setDiscordLocale: (locale: Locale) => invoke<void>(IpcEvents.SET_DISCORD_LOCALE, locale),
         isDevBuild: () => IS_DEV,

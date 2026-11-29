@@ -26,7 +26,13 @@ You can join our [discord server](https://equicord.org/discord) for commits, cha
 
 Equibop follows the language selected in Discord's **User Settings → Language & Time**. Changes take effect immediately. Before Discord loads, Equibop uses the last synced language, or the system language on first launch. English is the fallback for unsupported languages.
 
-Equibop 会跟随 Discord **用户设置 → 语言和时间** 中的语言选择。切换后立即生效。启动时会沿用上次同步的语言，首次启动时跟随系统语言。当前支持英语和简体中文，其他语言使用英语。
+Equibop 会跟随 Discord **用户设置 → 语言和时间** 中的语言选择。切换后立即生效。启动时会沿用上次同步的语言，首次启动时跟随系统语言。内置英语和简体中文。找不到匹配的语言包时使用英语。
+
+### Translation files / 翻译文件
+
+Equibop reads the JSON files in `static/locales/` at startup. Packaged builds ship this directory inside Electron's resources directory, alongside `app.asar`. To add a language, create a file named after its canonical BCP 47 tag, such as `fr-FR.json`. Use the message keys from `en-US.json`, keep named placeholders such as `{word}`, and translate the values. Missing messages fall back to English. Run `bun run test` to check the bundled translations.
+
+在源码或发行包的 Electron 资源目录中，打开 `static/locales/` 即可添加或修改翻译。文件名使用规范的语言标签，例如 `fr-FR.json`。键名和命名占位符与 `en-US.json` 保持一致。重启应用后，新增的语言包会随 Discord 的语言选择生效，未翻译的条目使用英语。
 
 ## Equibop Arguments
 
