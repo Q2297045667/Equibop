@@ -35,7 +35,7 @@ const UserAssetsModal: Parameters<typeof openModal>[0] = props => {
     const locale = useLocale();
 
     return (
-        <Modal {...props} size="md" title={t("settings.assets.title")}>
+        <Modal {...props} size="md" title={<span lang={locale}>{t("settings.assets.title")}</span>}>
             <div lang={locale} className="vcd-user-assets">
                 {(Object.keys(CUSTOMIZABLE_ASSETS) as UserAssetType[]).map(asset => (
                     <Asset key={asset} asset={asset} />

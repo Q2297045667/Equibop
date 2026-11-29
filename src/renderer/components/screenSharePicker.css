@@ -31,7 +31,9 @@
     justify-items: center;
 }
 
-.vcd-screen-picker-screen-label:hover {
+.vcd-screen-picker-screen-label:hover,
+.vcd-screen-picker-screen-label:has(.vcd-screen-picker-screen-radio:focus-visible),
+.vcd-screen-picker-option-radio:has(.vcd-screen-picker-option-input:focus-visible) {
     outline: 2px solid var(--brand-500);
 }
 
@@ -95,7 +97,10 @@
 }
 
 .vcd-screen-picker-option-input {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
 }
 
 .vcd-screen-picker-option-radio[data-checked="true"] {

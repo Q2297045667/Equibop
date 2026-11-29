@@ -24,7 +24,7 @@ const DeveloperOptionsModal: Parameters<typeof openModal>[0] = props => {
     const locale = useLocale();
 
     return (
-        <Modal {...props} size="md" title={t("settings.developer.title")}>
+        <Modal {...props} size="md" title={<span lang={locale}>{t("settings.developer.title")}</span>}>
             <div lang={locale} style={{ padding: "1em 0" }}>
                 <Heading tag="h5">{t("settings.developer.equicordLocation")}</Heading>
                 <EquicordLocationPicker />
@@ -44,13 +44,13 @@ const DeveloperOptionsModal: Parameters<typeof openModal>[0] = props => {
 };
 
 const RestartModal: Parameters<typeof openModal>[0] = props => {
-    useLocale();
+    const locale = useLocale();
 
     return (
         <ConfirmModal
             {...props}
-            title={t("settings.developer.restartTitle")}
-            subtitle={t("settings.developer.restartDescription")}
+            title={<span lang={locale}>{t("settings.developer.restartTitle")}</span>}
+            subtitle={<span lang={locale}>{t("settings.developer.restartDescription")}</span>}
             confirmText={t("settings.developer.restartNow")}
             cancelText={t("settings.developer.restartLater")}
             onConfirm={() => VesktopNative.app.relaunch()}

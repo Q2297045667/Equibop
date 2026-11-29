@@ -106,12 +106,18 @@
 </head>
 
 <body>
-    <h1 data-i18n="views.arguments.title"></h1>
-    <p data-i18n="views.arguments.description"></p>
+    <h1 id="arguments-title" data-i18n="views.arguments.title"></h1>
+    <p id="arguments-description" data-i18n="views.arguments.description"></p>
 
-    <div class="warning" data-i18n="views.arguments.warning"></div>
+    <div id="arguments-warning" class="warning" data-i18n="views.arguments.warning"></div>
 
-    <input type="text" id="args" placeholder="--force_high_performance_gpu" />
+    <input
+        type="text"
+        id="args"
+        aria-labelledby="arguments-title"
+        aria-describedby="arguments-description arguments-warning"
+        data-i18n-placeholder="views.arguments.placeholder"
+    />
 
     <div class="examples">
         <span data-i18n="views.arguments.examples"></span>

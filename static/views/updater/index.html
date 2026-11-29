@@ -32,6 +32,7 @@
         <h2 data-i18n="views.updater.releaseNotes"></h2>
 
         <div id="release-notes"></div>
+        <p id="no-release-notes" data-i18n="views.updater.noReleaseNotes" hidden></p>
     </main>
 
     <footer>
@@ -42,22 +43,43 @@
         </section>
     </footer>
 
-    <dialog id="update-dialog" closedby="none">
-        <h2 data-i18n="views.updater.downloading"></h2>
-        <p data-i18n="views.updater.downloadDescription"></p>
-
-        <p id="linux-note" class="hidden" data-i18n="views.updater.linuxNote"></p>
-
-        <progress id="download-progress" value="0" max="100"></progress>
-
-        <p id="error"></p>
+    <dialog id="ignore-dialog" aria-labelledby="ignore-title" aria-describedby="ignore-description">
+        <h2 id="ignore-title" data-i18n="views.updater.ignore"></h2>
+        <p id="ignore-description" data-i18n="views.updater.confirmIgnore"></p>
+        <form method="dialog" class="dialog-actions">
+            <button value="cancel" class="grey" data-i18n="views.updater.cancel" autofocus></button>
+            <button value="ignore" class="grey" data-i18n="views.updater.ignore"></button>
+        </form>
     </dialog>
 
-    <dialog id="installing-dialog" closedby="none">
-        <h2 data-i18n="views.updater.installing"></h2>
-        <p data-i18n="views.updater.installDescription"></p>
+    <dialog id="update-dialog" closedby="none" aria-labelledby="download-title">
+        <h2 id="download-title" data-i18n="views.updater.downloading"></h2>
+        <p id="download-description" data-i18n="views.updater.downloadDescription"></p>
 
-        <div class="spinner-wrapper">
+        <p id="linux-note" data-i18n="views.updater.linuxNote" hidden></p>
+
+        <progress id="download-progress" value="0" max="100" aria-labelledby="download-title"></progress>
+
+        <p id="error" role="alert" data-i18n="views.updater.retryAfterError" hidden></p>
+        <details id="error-details" hidden>
+            <summary data-i18n="views.updater.errorDetails"></summary>
+            <pre id="error-diagnostic"></pre>
+        </details>
+        <form id="error-actions" method="dialog" class="dialog-actions" hidden>
+            <button class="grey" data-i18n="views.updater.close"></button>
+        </form>
+    </dialog>
+
+    <dialog
+        id="installing-dialog"
+        closedby="none"
+        aria-labelledby="installing-title"
+        aria-describedby="installing-description"
+    >
+        <h2 id="installing-title" data-i18n="views.updater.installing"></h2>
+        <p id="installing-description" data-i18n="views.updater.installDescription"></p>
+
+        <div class="spinner-wrapper" aria-hidden="true">
             <div class="spinner"></div>
         </div>
     </dialog>

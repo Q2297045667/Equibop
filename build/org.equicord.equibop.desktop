@@ -1,10 +1,17 @@
 [Desktop Entry]
 Name=Equibop
 GenericName=Internet Messenger
+GenericName[zh_CN]=即时通信客户端
+GenericName[zh_SG]=即时通信客户端
+Comment=Equibop is a custom Discord desktop app
+Comment[zh_CN]=一款第三方 Discord 桌面客户端
+Comment[zh_SG]=一款第三方 Discord 桌面客户端
 Type=Application
 Exec=equibop %U
 Icon=org.equicord.equibop
 Categories=Network;InstantMessaging;Chat;
-Keywords=discord;vencord;electron;chatequibop;
+Keywords=discord;equicord;vencord;electron;chat;
+Keywords[zh_CN]=discord;equicord;vencord;electron;chat;即时通信;聊天;语音;
+Keywords[zh_SG]=discord;equicord;vencord;electron;chat;即时通信;聊天;语音;
 MimeType=x-scheme-handler/discord;
 StartupWMClass=equibop

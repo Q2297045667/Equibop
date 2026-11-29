@@ -9,6 +9,7 @@ import { join } from "path";
 import { app, BrowserWindow } from "electron";
 import { STATIC_DIR } from "shared/paths";
 
+import { t } from "./i18n";
 import { makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
 import { loadView } from "./vesktopStatic";
 
@@ -17,6 +18,7 @@ export async function createAboutWindow() {
     const width = height * (4 / 3);
 
     const about = new BrowserWindow({
+        title: t("views.about.title"),
         center: true,
         autoHideMenuBar: true,
         ...(process.platform === "win32"

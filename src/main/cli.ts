@@ -10,14 +10,20 @@ import { basename, join, resolve, sep } from "path";
 import { parseArgs, ParseArgsOptionDescriptor } from "util";
 
 import { app } from "electron";
+import type { MessageKey, MessageParams } from "shared/i18n";
 import { IpcCommands, IpcEvents } from "shared/IpcEvents";
 import { parseShortcutCommand, SHORTCUT_ACTIONS } from "shared/utils/keybind";
-import { stripIndent } from "shared/utils/text";
 
 export let isQueryInstance = false;
 
+// CLI parsing also supplies the user agent in constants.ts. Load the translator only after parsing.
+function t(key: MessageKey, params?: MessageParams) {
+    const i18n = require("./i18n") as typeof import("./i18n");
+    return i18n.t(key, params);
+}
+
 type Option = ParseArgsOptionDescriptor & {
-    description: string;
+    description: MessageKey;
     hidden?: boolean;
     options?: string[];
     argumentName?: string;
@@ -28,69 +34,69 @@ const options = {
         default: false,
         type: "boolean",
         short: "m",
-        description: "Start the application minimized to the system tray"
+        description: "cli.option.start-minimized"
     },
     "windows-spoof": {
         default: false,
         type: "boolean",
-        description: "Spoofs the Operating System to Windows (only available on non-windows based OS)"
+        description: "cli.option.windows-spoof"
     },
     version: {
         type: "boolean",
         short: "v",
-        description: "Print the application version and exit"
+        description: "cli.option.version"
     },
     help: {
         type: "boolean",
         short: "h",
-        description: "Print help information and exit"
+        description: "cli.option.help"
     },
     "user-agent": {
         type: "string",
         argumentName: "ua",
-        description: "Set a custom User-Agent. May trigger anti-spam or break voice chat"
+        description: "cli.option.user-agent"
     },
     "user-agent-os": {
         type: "string",
-        description: "Set User-Agent to a specific operating system. May trigger anti-spam or break voice chat",
+        description: "cli.option.user-agent-os",
         options: ["windows", "linux", "darwin"]
     },
     "toggle-mic": {
         type: "boolean",
         hidden: process.platform !== "linux",
-        description: "Toggle your microphone status"
+        description: "cli.option.toggle-mic"
     },
     "toggle-deafen": {
         type: "boolean",
         hidden: process.platform !== "linux",
-        description: "Toggle your deafen status"
+        description: "cli.option.toggle-deafen"
     },
     "toggle-vad": {
         type: "boolean",
         hidden: process.platform !== "linux",
-        description: "Toggle Voice Activity Detection (Voice Activity <-> Push To Talk)"
+        description: "cli.option.toggle-vad"
     },
     "is-in-call": {
         type: "boolean",
-        description: "Check if you are currently in a voice call"
+        description: "cli.option.is-in-call"
     },
     "get-voice-channel-name": {
         type: "boolean",
-        description: "Get the name of the voice channel you are in"
+        description: "cli.option.get-voice-channel-name"
     },
     "get-call-duration": {
         type: "boolean",
-        description: "Get the duration of the current call ([hh]:mm:ss)"
+        description: "cli.option.get-call-duration"
     },
     "run-shortcut": {
         type: "string",
-        description: `Trigger a keybind action in the running instance. Append :down or :up to only press or release it (e.g. for push to talk). Actions: ${SHORTCUT_ACTIONS.join(", ")}`,
+        description: "cli.option.run-shortcut",
         argumentName: "action[:down|:up]"
     },
     repair: {
         type: "boolean",
         short: "r",
-        description: "Re-download Equicord and restart"
+        description: "cli.option.repair"
     }
 } satisfies Record<string, Option>;
 
@@ -98,18 +104,18 @@ const options = {
 const extraOptions = {
     "enable-features": {
         type: "string",
-        description: "Enable specific Chromium features",
+        description: "cli.option.enable-features",
         argumentName: "feature1,feature2,…"
     },
     "disable-features": {
         type: "string",
-        description: "Disable specific Chromium features",
+        description: "cli.option.disable-features",
         argumentName: "feature1,feature2,…"
     },
     "ozone-platform": {
         hidden: process.platform !== "linux",
         type: "string",
-        description: "Whether to run Equibop in Wayland or X11 (XWayland)",
+        description: "cli.option.ozone-platform",
         options: ["x11", "wayland"]
     }
 } satisfies Record<string, Option>;
@@ -125,25 +131,26 @@ export const CommandLine = parseArgs({
     allowPositionals: true
 });
 
-export async function checkCommandLineForRepair() {
-    const { repair } = CommandLine.values;
-    if (!repair) return false;
+export async function repairEquicord() {
+    try {
+        const { State } = await import("./settings");
+        if (State.store.equicordDir) {
+            console.error(t("cli.repairCustomDirectory"));
+            process.exit(1);
+        }
 
-    const { State } = await import("./settings");
-    if (State.store.equicordDir) {
-        console.error("Cannot repair: using custom Equicord directory. Remove it in settings first.");
+        console.log(t("app.repairing"));
+        const { downloadVencordAsar } = await import("./utils/vencordLoader");
+        await downloadVencordAsar();
+    } catch (error) {
+        console.error(t("app.repairFailed"), error);
         process.exit(1);
     }
-
-    console.log("Repairing Equicord...");
-    const { downloadVencordAsar } = await import("./utils/vencordLoader");
-    await downloadVencordAsar();
-    console.log("Repair complete.");
+    console.log(t("cli.repairComplete"));
     process.exit(0);
-    return true;
 }
 
-export function checkCommandLineForHelpOrVersion() {
+function checkCommandLineForHelpOrVersion() {
     const { help, version } = CommandLine.values;
 
     if (version) {
@@ -152,35 +159,42 @@ export function checkCommandLineForHelpOrVersion() {
     }
 
     if (help) {
-        const base = stripIndent`
-            Equibop v${app.getVersion()}
+        const base = [
+            t("views.about.version", { version: app.getVersion() }),
+            "",
+            t("cli.usage", { executable: basename(process.execPath) }),
+            "",
+            t("cli.electronOptions"),
+            "  " +
+                t("cli.seeLink", {
+                    url: "https://www.electronjs.org/docs/latest/api/command-line-switches#electron-cli-flags"
+                }),
+            "",
+            t("cli.chromiumOptions"),
+            "  " + t("cli.chromiumReference", { url: "https://peter.sh/experiments/chromium-command-line-switches" }),
+            "",
+            t("cli.equibopOptions")
+        ].join("\n");
 
-            Usage: ${basename(process.execPath)} [options] [url]
-
-            Electron Options:
-              See <https://www.electronjs.org/docs/latest/api/command-line-switches#electron-cli-flags>
-
-            Chromium Options:
-              See <https://peter.sh/experiments/chromium-command-line-switches> - only some of them work
-
-            Vesktop Options:
-        `;
-
-        const optionLines = Object.entries(options)
+        const optionLines = Object.entries<Option>(options)
             .sort(([a], [b]) => a.localeCompare(b))
             .concat(Object.entries(extraOptions))
-            .filter(([, opt]) => !("hidden" in opt && opt.hidden))
+            .filter(([, opt]) => !opt.hidden)
             .map(([name, opt]) => {
                 const flags = [
-                    "short" in opt && `-${opt.short}`,
+                    opt.short && `-${opt.short}`,
                     `--${name}`,
-                    opt.type !== "boolean" &&
-                        ("options" in opt ? `<${opt.options.join(" | ")}>` : `<${opt.argumentName ?? opt.type}>`)
+                    opt.type !== "boolean" && `<${opt.options?.join(" | ") ?? opt.argumentName ?? opt.type}>`
                 ]
                     .filter(Boolean)
                     .join(" ");
 
-                return [flags, opt.description];
+                return [
+                    flags,
+                    opt.description === "cli.option.run-shortcut"
+                        ? t(opt.description, { actions: SHORTCUT_ACTIONS.join(", ") })
+                        : t(opt.description)
+                ];
             });
 
         const padding = optionLines.reduce((max, [flags]) => Math.max(max, flags.length), 0) + 4;
@@ -198,12 +212,12 @@ export function checkCommandLineForHelpOrVersion() {
         if (value == null) continue;
 
         if (typeof value !== def.type) {
-            console.error(`Invalid options. Expected ${def.type === "boolean" ? "no" : "an"} argument for --${name}`);
+            console.error(t(def.type === "boolean" ? "cli.unexpectedArgument" : "cli.missingArgument", { name }));
             app.exit(1);
         }
 
         if ("options" in def && !def.options?.includes(value as string)) {
-            console.error(`Invalid value for --${name}: ${value}\nExpected one of: ${def.options.join(", ")}`);
+            console.error(t("cli.invalidValue", { name, value: String(value), choices: def.options.join(", ") }));
             app.exit(1);
         }
     }
@@ -211,20 +225,20 @@ export function checkCommandLineForHelpOrVersion() {
     const runShortcut = CommandLine.values["run-shortcut"];
     if (runShortcut && !parseShortcutCommand(runShortcut)) {
         console.error(
-            `Invalid value for --run-shortcut: ${runShortcut}\nExpected one of: ${SHORTCUT_ACTIONS.join(", ")}`
+            t("cli.invalidValue", { name: "run-shortcut", value: runShortcut, choices: SHORTCUT_ACTIONS.join(", ") })
         );
-        console.error("Optionally followed by :down or :up");
+        console.error(t("cli.shortcutSuffix"));
         app.exit(1);
     }
 }
 
-function forwardToRunningInstance(data: Record<string, unknown>, notRunningMessage: string) {
+function forwardToRunningInstance(data: Record<string, unknown>, notRunningMessage: MessageKey) {
     if (!app.requestSingleInstanceLock({ IS_DEV, ...data })) {
         app.exit(0);
         return true;
     }
 
-    console.error(notRunningMessage);
+    console.error(t(notRunningMessage));
     app.exit(1);
     return true;
 }
@@ -233,14 +247,14 @@ function checkCommandLineForShortcutCommand() {
     const runShortcut = CommandLine.values["run-shortcut"];
 
     if (!runShortcut) return false;
-    return forwardToRunningInstance({ runShortcut }, "Equibop is not running, so --run-shortcut has no effect");
+    return forwardToRunningInstance({ runShortcut }, "cli.shortcutNotRunning");
 }
 
 function checkCommandLineForToggleCommands() {
     const { "toggle-mic": toggleMic, "toggle-deafen": toggleDeafen, "toggle-vad": toggleVad } = CommandLine.values;
 
     if (!toggleMic && !toggleDeafen && !toggleVad) return false;
-    return forwardToRunningInstance({}, "Equibop is not running. Toggle commands require a running instance.");
+    return forwardToRunningInstance({}, "cli.toggleNotRunning");
 }
 
 function checkCommandLineForQueryCommands() {
@@ -280,7 +294,7 @@ function checkCommandLineForQueryCommands() {
                     try {
                         unlinkSync(responseFile);
                     } catch {}
-                    console.error("Timed out waiting for response from running instance.");
+                    console.error(t("cli.queryTimeout"));
                     app.exit(1);
                 }
             }
@@ -288,7 +302,7 @@ function checkCommandLineForQueryCommands() {
         return true;
     }
 
-    console.error("Equibop is not running. Query commands require a running instance.");
+    console.error(t("cli.queryNotRunning"));
     app.exit(1);
 }
 
@@ -380,11 +394,11 @@ function checkForSecondInstance() {
 
     if (!app.requestSingleInstanceLock({ IS_DEV })) {
         if (!IS_DEV) {
-            console.log("Equibop is already running. Quitting...");
+            console.log(t("cli.alreadyRunning"));
             app.exit(0);
         }
 
-        console.log("Equibop is already running. Quitting previous instance...");
+        console.log(t("cli.replacingInstance"));
     }
 
     setupSecondInstanceHandler();

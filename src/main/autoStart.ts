@@ -47,6 +47,8 @@ function makeAutoStartLinuxDesktop(): AutoStart {
                 Type=Application
                 Name=Equibop
                 Comment=Equibop autostart script
+                Comment[zh_CN]=登录时自动启动 Equibop
+                Comment[zh_SG]=登录时自动启动 Equibop
                 Exec=${getEscapedCommandLine().join(" ")}
                 StartupNotify=false
                 Terminal=false

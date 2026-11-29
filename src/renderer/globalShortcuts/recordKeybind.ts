@@ -6,6 +6,7 @@
 
 import { t } from "renderer/i18n";
 import { isMac, isWindows } from "renderer/utils";
+import type { MessageKey } from "shared/i18n";
 import { KeyBind, sortKeys } from "shared/utils/keybind";
 
 const MODIFIER_CODES: Record<string, string> = {
@@ -46,7 +47,6 @@ const DISPLAY_NAMES: Record<string, string> = {
     Control: "Ctrl",
     Alt: isMac ? "Option" : "Alt",
     Meta: isWindows ? "Win" : isMac ? "Cmd" : "Super",
-    Escape: "Esc",
     Backquote: "`",
     Minus: "-",
     Equal: "=",
@@ -66,6 +66,28 @@ const NUMPAD_SYMBOLS: Record<string, string> = {
     Multiply: "*",
     Divide: "/",
     Decimal: "."
+};
+
+const KEY_LABELS: Record<string, MessageKey> = {
+    ArrowDown: "settings.shortcuts.key.arrowDown",
+    ArrowLeft: "settings.shortcuts.key.arrowLeft",
+    ArrowRight: "settings.shortcuts.key.arrowRight",
+    ArrowUp: "settings.shortcuts.key.arrowUp",
+    Backspace: "settings.shortcuts.key.backspace",
+    CapsLock: "settings.shortcuts.key.capsLock",
+    Delete: "settings.shortcuts.key.delete",
+    End: "settings.shortcuts.key.end",
+    Enter: "settings.shortcuts.key.enter",
+    Escape: "settings.shortcuts.key.escape",
+    Home: "settings.shortcuts.key.home",
+    Insert: "settings.shortcuts.key.insert",
+    NumLock: "settings.shortcuts.key.numLock",
+    PageDown: "settings.shortcuts.key.pageDown",
+    PageUp: "settings.shortcuts.key.pageUp",
+    PrintScreen: "settings.shortcuts.key.printScreen",
+    ScrollLock: "settings.shortcuts.key.scrollLock",
+    Space: "settings.shortcuts.key.space",
+    Tab: "settings.shortcuts.key.tab"
 };
 
 // Maps physical keys (KeyboardEvent.code) to what they type on the user's keyboard layout
@@ -105,19 +127,55 @@ function keyToDisplay(key: string, label?: string) {
     // Windows binds store virtual keys, which we can't map to what they type, so they come with a label instead
     const typed = label ?? (isWindows ? undefined : layoutMap?.get(key));
     if (typed?.trim()) return typed.toUpperCase();
-    if (DISPLAY_NAMES[key]) return DISPLAY_NAMES[key];
+    if (Object.hasOwn(KEY_LABELS, key)) return t(KEY_LABELS[key]);
+    if (Object.hasOwn(DISPLAY_NAMES, key)) return DISPLAY_NAMES[key];
 
-    const match = /^(Key|Digit|Arrow|Numpad|Mouse)(.+)$/.exec(key);
+    const match = /^(Key|Digit|Numpad|Mouse)(.+)$/.exec(key);
     if (!match) return key;
 
     const [, prefix, rest] = match;
-    if (prefix === "Numpad") return t("settings.shortcuts.key.numpad", { key: NUMPAD_SYMBOLS[rest] ?? rest });
+    if (prefix === "Numpad") {
+        const label = rest === "Enter" ? t("settings.shortcuts.key.enter") : (NUMPAD_SYMBOLS[rest] ?? rest);
+        return t("settings.shortcuts.key.numpad", { key: label });
+    }
     if (prefix === "Mouse") return t("settings.shortcuts.key.mouse", { key: rest });
     return rest;
 }
 
 export function keysToDisplay(keys: string[], labels?: Record<string, string>) {
     return keys.map(key => keyToDisplay(key, labels?.[key])).join(" + ");
+}
+
+// Some desktop portals use GTK key names in their shortcut descriptions.
+const PORTAL_KEY_CODES: Record<string, string> = {
+    BackSpace: "Backspace",
+    Caps_Lock: "CapsLock",
+    Down: "ArrowDown",
+    KP_Enter: "NumpadEnter",
+    Left: "ArrowLeft",
+    Num_Lock: "NumLock",
+    Page_Down: "PageDown",
+    Page_Up: "PageUp",
+    Print: "PrintScreen",
+    Return: "Enter",
+    Right: "ArrowRight",
+    Scroll_Lock: "ScrollLock",
+    Up: "ArrowUp",
+    space: "Space"
+};
+
+export function formatPortalTrigger(trigger: string) {
+    const match = /^(?:Press )?((?:<\w+>)+)(.+)$/.exec(trigger);
+    if (!match) return trigger;
+
+    const modifiers = match[1]
+        .slice(1, -1)
+        .split("><")
+        .map(modifier => keyToDisplay(modifier));
+    const key = match[2];
+    const code = Object.hasOwn(PORTAL_KEY_CODES, key) ? PORTAL_KEY_CODES[key] : key;
+    const display = key.length === 1 ? key.toUpperCase() : keyToDisplay(code);
+    return [...modifiers, display].join(" + ");
 }
 
 /**

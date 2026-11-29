@@ -132,9 +132,15 @@
                 "entry": {
                     "Name": "Equibop",
                     "GenericName": "Internet Messenger",
+                    "GenericName[zh_CN]": "即时通信客户端",
+                    "GenericName[zh_SG]": "即时通信客户端",
+                    "Comment[zh_CN]": "一款第三方 Discord 桌面客户端",
+                    "Comment[zh_SG]": "一款第三方 Discord 桌面客户端",
                     "Type": "Application",
                     "Categories": "Network;InstantMessaging;Chat;",
-                    "Keywords": "discord;vencord;electron;chat;equibop",
+                    "Keywords": "discord;equicord;vencord;electron;chat;",
+                    "Keywords[zh_CN]": "discord;equicord;vencord;electron;chat;即时通信;聊天;语音;",
+                    "Keywords[zh_SG]": "discord;equicord;vencord;electron;chat;即时通信;聊天;语音;",
                     "MimeType": "x-scheme-handler/discord",
                     "StartupWMClass": "equibop"
                 }
@@ -149,6 +155,12 @@
             ],
             "category": "public.app-category.social-networking",
             "darkModeSupport": true,
+            "extraResources": [
+                {
+                    "from": "build/zh-Hans.lproj",
+                    "to": "zh-Hans.lproj"
+                }
+            ],
             "extendInfo": {
                 "NSMicrophoneUsageDescription": "This app needs access to the microphone",
                 "NSCameraUsageDescription": "This app needs access to the camera",

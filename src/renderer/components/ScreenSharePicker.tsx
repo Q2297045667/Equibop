@@ -15,7 +15,8 @@ import {
     Margins,
     Paragraph,
     RestartIcon,
-    Span
+    Span,
+    TextButton
 } from "@equicord/types/components";
 import { Logger, useAwaiter, useForceUpdater } from "@equicord/types/utils";
 import { onceReady } from "@equicord/types/webpack";
@@ -24,6 +25,7 @@ import {
     FluxDispatcher,
     Modal,
     openModal,
+    React,
     Select,
     UserStore,
     useState
@@ -173,21 +175,31 @@ export function openScreenSharePicker(screens: Source[], skipPicker: boolean) {
     });
 }
 
+function captureSourceName({ id, name }: Source) {
+    if (!id.startsWith("screen:")) return name;
+    if (name === "Entire Screen") return t("renderer.screenShare.entireScreen");
+
+    const number = /^Screen (\d+)$/.exec(name)?.[1];
+    return number === undefined ? name : t("renderer.screenShare.numberedScreen", { number });
+}
+
 function ScreenPicker({ screens, chooseScreen }: { screens: Source[]; chooseScreen: (id: string) => void }) {
+    const groupName = React.useId();
+
     return (
-        <div className={cl("screen-grid")}>
-            {screens.map(({ id, name, url }) => (
-                <label key={id} className={cl("screen-label")}>
+        <div className={cl("screen-grid")} role="radiogroup" aria-label={t("renderer.screenShare.title")}>
+            {screens.map(source => (
+                <label key={source.id} className={cl("screen-label")}>
                     <input
                         type="radio"
                         className={cl("screen-radio")}
-                        name="screen"
-                        value={id}
-                        onChange={() => chooseScreen(id)}
+                        name={groupName}
+                        value={source.id}
+                        onChange={() => chooseScreen(source.id)}
                     />
 
-                    <img src={url} alt="" />
-                    <Paragraph className={cl("screen-name")}>{name}</Paragraph>
+                    <img src={source.url} alt="" />
+                    <Paragraph className={cl("screen-name")}>{captureSourceName(source)}</Paragraph>
                 </label>
             ))}
         </div>
@@ -203,18 +215,18 @@ function AudioSettingsModal({
     close: () => void;
     setAudioSources: (s: AudioSources) => void;
 }) {
-    useLocale();
+    const locale = useLocale();
     const Settings = useSettings();
 
     return (
         <Modal
             {...modalProps}
             size="md"
-            title={t("renderer.screenShare.audio.settings")}
+            title={<span lang={locale}>{t("renderer.screenShare.audio.settings")}</span>}
             onClose={close}
             actions={[{ text: t("renderer.screenShare.back"), variant: "secondary", onClick: close }]}
         >
-            <div className={cl("venmic-settings")}>
+            <div className={cl("venmic-settings")} lang={locale}>
                 <FormSwitch
                     title={t("renderer.screenShare.audio.initialMute")}
                     description={t("renderer.screenShare.audio.initialMuteDescription")}
@@ -309,23 +321,25 @@ function AudioSettingsModal({
 }
 
 function OptionRadio<Settings extends object, Key extends keyof Settings>(props: {
-    options: Array<string> | ReadonlyArray<string>;
-    labels?: Array<string>;
+    label: string;
+    options: readonly string[];
+    labels?: readonly string[];
     settings: Settings;
     settingsKey: Key;
     onChange: (option: string) => void;
 }) {
-    const { options, settings, settingsKey, labels, onChange } = props;
+    const { label, options, settings, settingsKey, labels, onChange } = props;
+    const groupName = React.useId();
 
     return (
-        <div className={cl("option-radios")}>
-            {(options as string[]).map((option, idx) => (
+        <div className={cl("option-radios")} role="radiogroup" aria-label={label}>
+            {options.map((option, idx) => (
                 <label className={cl("option-radio")} data-checked={settings[settingsKey] === option} key={option}>
                     <Span weight="bold">{labels?.[idx] ?? option}</Span>
                     <input
                         className={cl("option-input")}
                         type="radio"
-                        name="fps"
+                        name={groupName}
                         value={option}
                         checked={settings[settingsKey] === option}
                         onChange={() => onChange(option)}
@@ -377,7 +391,7 @@ function StreamSettingsUi({
             </Heading>
             <Card className={cl("card", "preview")}>
                 <img src={thumb} alt="" className={cl(isLinux ? "preview-img-linux" : "preview-img")} />
-                <Paragraph>{source.name}</Paragraph>
+                <Paragraph>{captureSourceName(source)}</Paragraph>
             </Card>
 
             <Heading tag="h4" className={Margins.bottom8}>
@@ -391,6 +405,7 @@ function StreamSettingsUi({
                             {t("renderer.screenShare.resolution")}
                         </Heading>
                         <OptionRadio
+                            label={t("renderer.screenShare.resolution")}
                             options={StreamResolutions}
                             labels={["480", "720", "1080", "1440", "2160", t("renderer.screenShare.sourceResolution")]}
                             settings={qualitySettings}
@@ -404,6 +419,7 @@ function StreamSettingsUi({
                             {t("renderer.screenShare.frameRate")}
                         </Heading>
                         <OptionRadio
+                            label={t("renderer.screenShare.frameRate")}
                             options={StreamFps}
                             settings={qualitySettings}
                             settingsKey="frameRate"
@@ -418,6 +434,7 @@ function StreamSettingsUi({
                         </Heading>
                         <div>
                             <OptionRadio
+                                label={t("renderer.screenShare.contentType")}
                                 options={["motion", "detail"]}
                                 labels={[
                                     t("renderer.screenShare.preferSmoothness"),
@@ -631,9 +648,9 @@ function AudioSourcePickerLinux({
                     slots={{
                         restriction: <b>{t("renderer.screenShare.audio.pipeWireSharingRestriction")}</b>,
                         continueLink: (
-                            <a onClick={() => setIgnorePulseWarning(true)}>
+                            <TextButton variant="link" onClick={() => setIgnorePulseWarning(true)}>
                                 {t("renderer.screenShare.audio.continue")}
-                            </a>
+                            </TextButton>
                         )
                     }}
                 />
@@ -669,6 +686,7 @@ function AudioSourcePickerLinux({
                     </Heading>
                     <SimpleErrorBoundary>
                         <Select
+                            placeholder={t("renderer.screenShare.audio.selectSources")}
                             options={allSources}
                             isSelected={isItemSelected(includeSources)}
                             select={updateItems(setIncludeSources, includeSources)}
@@ -686,6 +704,7 @@ function AudioSourcePickerLinux({
                         </Heading>
                         <SimpleErrorBoundary>
                             <Select
+                                placeholder={t("renderer.screenShare.audio.selectExcludedSources")}
                                 options={allSources.filter(({ value }) => value !== "Entire System")}
                                 isSelected={isItemSelected(excludeSources)}
                                 select={updateItems(setExcludeSources, excludeSources)}
@@ -725,7 +744,7 @@ function ModalComponent({
     close: () => void;
     skipPicker: boolean;
 }) {
-    useLocale();
+    const locale = useLocale();
     const [selected, setSelected] = useState<string | undefined>(skipPicker ? screens[0].id : void 0);
     const [settings, setSettings] = useState<StreamSettings>({
         contentHint: "motion",
@@ -750,7 +769,7 @@ function ModalComponent({
         <Modal
             {...modalProps}
             size="lg"
-            title={t("renderer.screenShare.title")}
+            title={<span lang={locale}>{t("renderer.screenShare.title")}</span>}
             onClose={close}
             actions={[
                 { text: t("renderer.screenShare.goLive"), variant: "primary", disabled: !selected, onClick: goLive },
@@ -759,7 +778,7 @@ function ModalComponent({
                     : { text: t("renderer.screenShare.cancel"), variant: "secondary", onClick: close }
             ]}
         >
-            <div className={cl("modal")}>
+            <div className={cl("modal")} lang={locale}>
                 {!selected ? (
                     <ScreenPicker screens={screens} chooseScreen={setSelected} />
                 ) : (

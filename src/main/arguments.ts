@@ -9,6 +9,7 @@ import { join } from "path";
 import { BrowserWindow } from "electron";
 import { STATIC_DIR } from "shared/paths";
 
+import { t } from "./i18n";
 import { State } from "./settings";
 import { makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
 import { loadView } from "./vesktopStatic";
@@ -22,6 +23,7 @@ export function createArgumentsWindow() {
     }
 
     argumentsWindow = new BrowserWindow({
+        title: t("views.arguments.title"),
         center: true,
         autoHideMenuBar: true,
         ...(process.platform === "win32"

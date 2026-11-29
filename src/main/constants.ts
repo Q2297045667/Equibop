@@ -24,27 +24,28 @@ export const DATA_DIR =
 
 // Written by "Reset Equibop". Our data is deleted here on the next start, before anything uses it
 export const RESET_MARKER_FILE = join(DATA_DIR, ".reset-pending");
-if (existsSync(RESET_MARKER_FILE)) {
-    try {
-        for (const entry of ["sessionData", "settings", "themes", "userAssets", "settings.json", "state.json"]) {
-            rmSync(join(DATA_DIR, entry), { recursive: true, force: true, maxRetries: 5 });
-        }
-        rmSync(RESET_MARKER_FILE);
-    } catch (err) {
-        console.error("Failed to reset Equibop data:", err);
-    }
-}
-
-mkdirSync(DATA_DIR, { recursive: true });
-
 export const SESSION_DATA_DIR = join(DATA_DIR, "sessionData");
-app.setPath("sessionData", SESSION_DATA_DIR);
-
 export const VENCORD_SETTINGS_DIR = join(DATA_DIR, "settings");
-mkdirSync(VENCORD_SETTINGS_DIR, { recursive: true });
 export const VENCORD_QUICKCSS_FILE = join(VENCORD_SETTINGS_DIR, "quickCss.css");
 export const VENCORD_SETTINGS_FILE = join(VENCORD_SETTINGS_DIR, "settings.json");
 export const VENCORD_THEMES_DIR = join(DATA_DIR, "themes");
+
+// Help and secondary instances can read the language preference without resetting the profile.
+export function initializeDataDirectories() {
+    if (existsSync(RESET_MARKER_FILE)) {
+        try {
+            for (const entry of ["sessionData", "settings", "themes", "userAssets", "settings.json", "state.json"]) {
+                rmSync(join(DATA_DIR, entry), { recursive: true, force: true, maxRetries: 5 });
+            }
+            rmSync(RESET_MARKER_FILE);
+        } catch (err) {
+            console.error("Failed to reset Equibop data:", err);
+        }
+    }
+
+    mkdirSync(VENCORD_SETTINGS_DIR, { recursive: true });
+    app.setPath("sessionData", SESSION_DATA_DIR);
+}
 
 export const USER_AGENT = `Equibop/${app.getVersion()} (https://github.com/Equicord/Equibop)`;
 

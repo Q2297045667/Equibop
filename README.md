@@ -34,6 +34,10 @@ Equibop reads the JSON files in `static/locales/` at startup. Packaged builds sh
 
 在源码或发行包的 Electron 资源目录中，打开 `static/locales/` 即可添加或修改翻译。文件名使用规范的语言标签，例如 `fr-FR.json`。键名和命名占位符与 `en-US.json` 保持一致。重启应用后，新增的语言包会随 Discord 的语言选择生效，未翻译的条目使用英语。
 
+For new UI text, add the same key to both bundled catalogs. React components can subscribe with `useLocale()` and render `t(key)`. Static windows support `data-i18n` for text and attributes such as `data-i18n-placeholder` and `data-i18n-aria-label` for input hints and accessible names.
+
+新增界面文案时，在英中语言包中加入同一个键。React 组件可通过 `useLocale()` 订阅语言变更，使用 `t(key)` 渲染文案。静态窗口使用 `data-i18n` 标记正文，使用 `data-i18n-placeholder` 或 `data-i18n-aria-label` 标记输入提示或无障碍名称。
+
 ## Equibop Arguments
 
 > [!NOTE]

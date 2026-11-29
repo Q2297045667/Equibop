@@ -30,7 +30,7 @@ import { isLinux } from "renderer/utils";
 import { IpcCommands } from "shared/IpcEvents";
 import { KeyBind, KeybindStatus, SHORTCUT_ACTIONS, shortcutActionKey } from "shared/utils/keybind";
 
-import { keysToDisplay, loadKeyboardLayout, recordKeybind } from "./recordKeybind";
+import { formatPortalTrigger, keysToDisplay, loadKeyboardLayout, recordKeybind } from "./recordKeybind";
 
 const cl = classNameFactory("vcd-shortcuts-");
 
@@ -103,9 +103,12 @@ function KeybindRow({
     onChange(keybind: KeyBind): void;
     onDelete(): void;
 }) {
+    const switchLabel = React.useId();
+
     return (
         <div className={cl("row")}>
             <Select
+                placeholder={t("settings.shortcuts.selectAction")}
                 options={[
                     { label: t("settings.shortcuts.unassigned"), value: "unassigned" },
                     ...SHORTCUT_ACTIONS.map(value => ({ label: t(shortcutActionKey(value)), value }))
@@ -118,7 +121,14 @@ function KeybindRow({
             <Button size="iconOnly" variant="secondary" aria-label={t("settings.shortcuts.delete")} onClick={onDelete}>
                 <DeleteIcon />
             </Button>
-            <Switch checked={keybind.enabled} onChange={enabled => onChange({ ...keybind, enabled })} />
+            <span id={switchLabel} hidden>
+                {t("settings.shortcuts.enable")}
+            </span>
+            <Switch
+                aria-labelledby={switchLabel}
+                checked={keybind.enabled}
+                onChange={enabled => onChange({ ...keybind, enabled })}
+            />
         </div>
     );
 }
@@ -163,16 +173,6 @@ function HookKeybinds({ status }: { status: KeybindStatus }) {
             </Button>
         </>
     );
-}
-
-// Portals describe triggers in their own format, e.g. GNOME uses "Press <Control><Shift>p"
-function formatPortalTrigger(trigger: string) {
-    const match = /^(?:Press )?((?:<\w+>)+)(.+)$/.exec(trigger);
-    if (!match) return trigger;
-
-    const modifiers = match[1].slice(1, -1).split("><");
-    const key = match[2].length === 1 ? match[2].toUpperCase() : match[2];
-    return [...modifiers.map(m => (m === "Control" ? "Ctrl" : m)), key].join(" + ");
 }
 
 function PortalKeybinds({ status }: { status: KeybindStatus }) {
@@ -342,10 +342,12 @@ export async function openKeybindsModal() {
 }
 
 function KeybindsModal({ modalProps }: { modalProps: RenderModalProps }) {
-    useLocale();
+    const locale = useLocale();
     return (
-        <Modal {...modalProps} size="xl" title={t("settings.shortcuts.title")}>
-            <KeybindSettings />
+        <Modal {...modalProps} size="xl" title={<span lang={locale}>{t("settings.shortcuts.title")}</span>}>
+            <div lang={locale}>
+                <KeybindSettings />
+            </div>
         </Modal>
     );
 }

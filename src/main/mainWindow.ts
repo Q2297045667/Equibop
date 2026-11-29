@@ -12,7 +12,6 @@ import {
     type BrowserWindowConstructorOptions,
     dialog,
     Menu,
-    type MenuItem,
     type MenuItemConstructorOptions,
     type MessageBoxOptions,
     nativeTheme,
@@ -43,6 +42,7 @@ import { darwinURL } from "./startup";
 import { destroyTray, initTray } from "./tray";
 import { clearData } from "./utils/clearData";
 import { isDiscordUrl } from "./utils/isDiscordUrl";
+import { localizeMenuItem } from "./utils/localizeMenu";
 import { handleExternalUrl, makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
 import { relaunch } from "./utils/relaunch";
 import { showWindow } from "./utils/showWindow";
@@ -85,12 +85,6 @@ const [addVencordSettingsListener, removeVencordSettingsListeners] = makeSetting
 
 type MenuItemList = Array<MenuItemConstructorOptions | false>;
 
-function localizeDefaultMenu(item: MenuItem) {
-    const key = `app.menu.${item.role ?? item.label}`;
-    if (hasMessage(key)) item.label = t(key);
-    item.submenu?.items.forEach(localizeDefaultMenu);
-}
-
 function initMenuBar(win: BrowserWindow) {
     const isWindows = process.platform === "win32";
     const isDarwin = process.platform === "darwin";
@@ -104,7 +98,13 @@ function initMenuBar(win: BrowserWindow) {
         {
             label: t("app.forceUpdate"),
             async click() {
-                await downloadVencordAsar();
+                try {
+                    await downloadVencordAsar();
+                } catch (error) {
+                    console.error("Failed to update Equicord:", error);
+                    dialog.showErrorBox(t("app.forceUpdateFailed"), t("app.downloadFailed", { detail: String(error) }));
+                    return;
+                }
                 destroyTray();
                 relaunch();
             },
@@ -215,7 +215,7 @@ function initMenuBar(win: BrowserWindow) {
     ] satisfies MenuItemList;
 
     const menu = Menu.buildFromTemplate(menuItems.filter(isTruthy));
-    menu.items.slice(1).forEach(localizeDefaultMenu);
+    menu.items.slice(1).forEach(localizeMenuItem);
     Menu.setApplicationMenu(menu);
 }
 
@@ -531,7 +531,10 @@ export function loadUrl(uri: string | undefined) {
     mainWin
         .loadURL(`https://${subdomain}discord.com/${path}`)
         .then(() => AppEvents.emit("appLoaded"))
-        .catch(error => retryUrl(error.url, error.code));
+        .catch(error => {
+            console.error("Failed to load Discord:", error);
+            retryUrl(error?.url, error?.code);
+        });
 }
 
 // Navigates within Discord instead of reloading, used for links opened while we're already running
@@ -543,14 +546,20 @@ export function openDeepLink(uri: string) {
 }
 
 const retryDelay = 1000;
-function retryUrl(url: string, description: string) {
+function retryUrl(url: string | undefined, code: unknown) {
     console.log(`retrying in ${retryDelay}ms`);
-    updateSplashMessage("app.discordLoadFailed", { description });
+    if (typeof code === "string" && /^ERR_[A-Z0-9_]+$/.test(code)) {
+        const key = `app.discordLoad.${code}`;
+        if (hasMessage(key)) updateSplashMessage(key, { code });
+        else updateSplashMessage("app.discordLoadFailed", { description: code });
+    } else {
+        updateSplashMessage("app.discordLoad.retry");
+    }
     setTimeout(() => loadUrl(url), retryDelay);
 }
 
-export async function showStartupError(error: unknown) {
-    console.error("Failed to start Equibop:", error);
+export async function showStartupError(error: unknown, description: MessageKey = "app.startup.windowFailed") {
+    console.error("Failed to start Equibop:", description, error);
 
     const splash = getSplashWindow();
     const hasMainWindow = mainWin && !mainWin.isDestroyed();
@@ -566,10 +575,13 @@ export async function showStartupError(error: unknown) {
     choices.push("app.quit");
     if (hasMainWindow) choices.push("app.dismiss");
 
+    const details = [t(description), canRepair ? t("app.repairHint") : t("app.customDirectoryHint")];
+    if (error !== undefined) details.push(t("app.technicalDetails", { detail: String(error) }));
+
     const options: MessageBoxOptions = {
         type: "error",
         message: t("app.startFailed"),
-        detail: `${error}\n\n${canRepair ? t("app.repairHint") : t("app.customDirectoryHint")}`,
+        detail: details.join("\n\n"),
         buttons: choices.map(key => t(key)),
         defaultId: 0,
         cancelId: choices.length - 1
@@ -587,7 +599,7 @@ export async function showStartupError(error: unknown) {
 
     if (choice === "app.repair") {
         updateSplashMessage("app.repairing");
-        downloadVencordAsar().then(relaunch, showStartupError);
+        downloadVencordAsar().then(relaunch, error => showStartupError(error, "app.startup.equicordDownloadFailed"));
     }
 }
 
@@ -603,15 +615,19 @@ export async function createWindows() {
         addSplashLog();
     }
 
+    let errorMessage: MessageKey = "app.startup.equicordDownloadFailed";
     try {
         addSplashLog();
         await ensureVencordFiles();
+
+        errorMessage = "app.startup.equicordMainFailed";
         runVencordMain();
 
+        errorMessage = "app.startup.windowFailed";
         addSplashLog();
         mainWin = createMainWindow();
     } catch (err) {
-        return showStartupError(err);
+        return showStartupError(err, errorMessage);
     }
 
     AppEvents.on("appLoaded", () => {

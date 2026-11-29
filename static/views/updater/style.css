@@ -54,7 +54,8 @@ body {
     gap: 1em;
 }
 
-#buttons {
+#buttons,
+.dialog-actions:not([hidden]) {
     display: flex;
     gap: 0.5em;
     justify-content: end;
@@ -82,10 +83,6 @@ button:active {
 
 .grey {
     background-color: rgba(151, 151, 159, 0.12);
-}
-
-.hidden {
-    display: none;
 }
 
 h1,
@@ -117,8 +114,21 @@ progress {
 }
 
 #error {
-    color: red;
+    color: light-dark(#b00020, #ff8b8b);
     font-weight: bold;
+}
+
+#error-details {
+    margin-bottom: 1em;
+
+    summary {
+        cursor: pointer;
+    }
+
+    pre {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
 }
 
 .spinner-wrapper {

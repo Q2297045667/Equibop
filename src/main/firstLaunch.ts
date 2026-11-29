@@ -14,6 +14,7 @@ import { STATIC_DIR } from "shared/paths";
 
 import { autoStart } from "./autoStart";
 import { DATA_DIR } from "./constants";
+import { t } from "./i18n";
 import { createWindows } from "./mainWindow";
 import { Settings, State } from "./settings";
 import { makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
@@ -30,6 +31,7 @@ interface Data {
 export function createFirstLaunchTour() {
     const win = new BrowserWindow({
         ...SplashProps,
+        title: t("views.setup.title"),
         transparent: false,
         frame: true,
         autoHideMenuBar: true,

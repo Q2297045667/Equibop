@@ -12,7 +12,7 @@ import "./vesktopProtocol";
 import { rmSync } from "fs";
 import { join } from "path";
 
-import { app, BrowserWindow, nativeTheme } from "electron";
+import { app, BrowserWindow, Menu, nativeTheme } from "electron";
 
 import { DATA_DIR, isLinux, SESSION_DATA_DIR } from "./constants";
 import { createFirstLaunchTour } from "./firstLaunch";
@@ -22,6 +22,7 @@ import { createWindows, mainWin, openDeepLink } from "./mainWindow";
 import { registerMediaPermissionsHandler } from "./mediaPermissions";
 import { registerScreenShareHandler } from "./screenShare";
 import { Settings, State } from "./settings";
+import { localizeMenuItem } from "./utils/localizeMenu";
 import { setAsDefaultProtocolClient } from "./utils/setAsDefaultProtocolClient";
 import { showWindow } from "./utils/showWindow";
 import { isDeckGameMode } from "./utils/steamOS";
@@ -141,6 +142,12 @@ function init() {
 
     app.whenReady().then(async () => {
         if (process.platform === "win32") app.setAppUserModelId("org.equicord.equibop");
+
+        const menu = Menu.getApplicationMenu();
+        if (menu) {
+            menu.items.forEach(localizeMenuItem);
+            Menu.setApplicationMenu(menu);
+        }
 
         registerScreenShareHandler();
         registerMediaPermissionsHandler();

@@ -11,17 +11,31 @@ import { VesktopNative } from "./VesktopNative";
 
 contextBridge.exposeInMainWorld("VesktopNative", VesktopNative);
 
+type StartupErrorKey =
+    | "app.startup.discordNotMounted"
+    | "app.startup.equicordRendererFailed"
+    | "app.startup.rendererFailed";
+
+class RendererStartupError extends Error {
+    constructor(
+        readonly key: StartupErrorKey,
+        readonly detail?: string
+    ) {
+        super(detail ?? key);
+    }
+}
+
 function watchDiscordStartup() {
-    return new Promise<string | undefined>(resolve => {
+    return new Promise<{ key: StartupErrorKey; detail?: string } | undefined>(resolve => {
         let startupError: string | undefined;
         let startupTimeout: number | undefined;
 
-        function finish(message: string | undefined) {
+        function finish(error?: { key: StartupErrorKey; detail?: string }) {
             window.clearTimeout(startupTimeout);
             document.removeEventListener("DOMContentLoaded", onDomReady);
             window.removeEventListener("error", onError);
             window.removeEventListener("unhandledrejection", onUnhandledRejection);
-            resolve(message);
+            resolve(error);
         }
 
         function recordError(message: string, filename: string, error: unknown) {
@@ -44,7 +58,7 @@ function watchDiscordStartup() {
                 origin
             );
             if (fromMod) {
-                finish(message);
+                finish({ key: "app.startup.rendererFailed", detail: message });
             } else {
                 startupError ??= message;
             }
@@ -63,7 +77,11 @@ function watchDiscordStartup() {
         function onDomReady() {
             startupTimeout = window.setTimeout(() => {
                 const appMount = document.getElementById("app-mount");
-                finish(appMount?.childElementCount === 0 ? (startupError ?? "Discord failed to mount") : undefined);
+                finish(
+                    appMount?.childElementCount === 0
+                        ? { key: "app.startup.discordNotMounted", detail: startupError }
+                        : undefined
+                );
             }, 10_000);
         }
 
@@ -86,7 +104,7 @@ async function loadRenderer() {
     const vencordScript = ipcRenderer.sendSync(IpcEvents.GET_VENCORD_RENDERER_SCRIPT);
     const hasVencord = await webFrame.executeJavaScript(`${vencordScript}\n;window.Vencord != null`);
     if (!hasVencord) {
-        throw new Error("Vencord did not initialize window.Vencord");
+        throw new RendererStartupError("app.startup.equicordRendererFailed");
     }
 
     await webFrame.executeJavaScript(ipcRenderer.sendSync(IpcEvents.GET_VESKTOP_RENDERER_SCRIPT));
@@ -98,11 +116,15 @@ async function checkDiscordStartup() {
         console.error("Failed to check Discord startup:", error);
     });
     if (error) {
-        throw new Error(error);
+        throw new RendererStartupError(error.key, error.detail);
     }
 }
 
 Promise.all([checkDiscordStartup(), loadRenderer()]).catch(error => {
     console.error("Failed to initialize the Vesktop renderer:", error);
-    return ipcRenderer.invoke(IpcEvents.RENDERER_STARTUP_ERROR, String(error));
+    const startupError =
+        error instanceof RendererStartupError
+            ? error
+            : new RendererStartupError("app.startup.rendererFailed", String(error));
+    return ipcRenderer.invoke(IpcEvents.RENDERER_STARTUP_ERROR, startupError.key, startupError.detail);
 });

@@ -19,6 +19,13 @@ test("matches languages in preference order, respecting the Chinese writing syst
     expect(resolveLocale([])).toBe("en-US");
 });
 
+test("selects the requested region when a language has several installed packs", () => {
+    const { resolveLocale } = createI18n({ ...catalogs, "pt-BR": {}, "pt-PT": {} }, () => []);
+    expect(resolveLocale(["pt-Latn-PT"])).toBe("pt-PT");
+    expect(resolveLocale(["pt-Latn-BR"])).toBe("pt-BR");
+    expect(resolveLocale(["pt"])).toBe("pt-BR");
+});
+
 test("the bundled Simplified Chinese catalog translates every English key and placeholder", () => {
     const placeholders = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
     const bundled = loadTranslationFiles(fileURLToPath(new URL("../static/locales/", import.meta.url)));

@@ -8,6 +8,7 @@ import { Card, ErrorBoundary, Heading, Paragraph, TextButton } from "@equicord/t
 import { FluxDispatcher, InviteActions } from "@equicord/types/webpack/common";
 import type { PropsWithChildren } from "react";
 import { t, useLocale } from "renderer/i18n";
+import type { MessageKey } from "shared/i18n";
 
 import { TranslatedText } from "./TranslatedText";
 
@@ -27,11 +28,18 @@ async function openSupportChannel() {
     }
 }
 
-function Fallback() {
-    useLocale();
+export function SimpleErrorFallback({
+    title = "renderer.error.title",
+    description
+}: {
+    title?: MessageKey;
+    description?: MessageKey;
+}) {
+    const locale = useLocale();
     return (
-        <Card variant="danger">
-            <Heading tag="h4">{t("renderer.error.title")}</Heading>
+        <Card variant="danger" lang={locale}>
+            <Heading tag="h4">{t(title)}</Heading>
+            {description && <Paragraph>{t(description)}</Paragraph>}
             <Paragraph>
                 <TranslatedText
                     message="renderer.error.supportMessage"
@@ -46,6 +54,10 @@ function Fallback() {
             </Paragraph>
         </Card>
     );
+}
+
+function Fallback() {
+    return <SimpleErrorFallback />;
 }
 
 export function SimpleErrorBoundary({ children }: PropsWithChildren<{}>) {

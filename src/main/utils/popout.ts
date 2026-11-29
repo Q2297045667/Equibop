@@ -5,7 +5,7 @@
  */
 
 import { BrowserWindow, BrowserWindowConstructorOptions } from "electron";
-import { t } from "main/i18n";
+import { onLocaleChange, t } from "main/i18n";
 import { Settings } from "main/settings";
 
 import { handleExternalUrl } from "./makeLinksOpenExternally";
@@ -110,7 +110,15 @@ export function setupPopout(win: BrowserWindow, key: string) {
 
     win.webContents.setWindowOpenHandler(({ url }) => handleExternalUrl(url));
 
+    let defaultTitle = t("app.popout");
+    const unsubscribe = onLocaleChange(() => {
+        if (win.getTitle() === defaultTitle) {
+            defaultTitle = t("app.popout");
+            win.setTitle(defaultTitle);
+        }
+    });
     win.once("closed", () => {
+        unsubscribe();
         win.removeAllListeners();
         PopoutWindows.delete(key);
     });

@@ -42,9 +42,13 @@ export function createI18n(catalogs: TranslationCatalogs, initialLanguages: () =
                 const requested = new Intl.Locale(language.split(/[.@]/, 1)[0].replaceAll("_", "-"));
                 if (isLocale(requested.baseName)) return requested.baseName;
                 const wanted = requested.maximize();
-                const match = supportedLocales.find(
+                const matches = supportedLocales.filter(
                     ({ maximized }) => maximized.language === wanted.language && maximized.script === wanted.script
                 );
+                const match =
+                    matches.find(({ maximized }) => maximized.region === wanted.region) ??
+                    matches.find(({ tag }) => tag === requested.language) ??
+                    matches[0];
                 if (match) return match.tag;
             } catch {
                 // Skip OS values such as C and continue with the next preference.

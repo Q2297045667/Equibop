@@ -50,10 +50,14 @@ const VESKTOP_RENDERER_CSS_PATH = join(__dirname, "renderer.css");
 handleSync(IpcEvents.GET_VESKTOP_RENDERER_SCRIPT, () => readFileSync(VESKTOP_RENDERER_JS_PATH, "utf-8"));
 handle(IpcEvents.GET_VESKTOP_RENDERER_CSS, () => readFile(VESKTOP_RENDERER_CSS_PATH, "utf-8"));
 
-const showRendererStartupError = once((error: string) => showStartupError(error));
-handle(IpcEvents.RENDERER_STARTUP_ERROR, (event, error: string) => {
+const showRendererStartupError = once((...args: Parameters<typeof showStartupError>) => showStartupError(...args));
+handle(IpcEvents.RENDERER_STARTUP_ERROR, (event, reason: unknown, detail: unknown) => {
     if (event.sender === mainWin?.webContents && event.senderFrame === event.sender.mainFrame) {
-        return showRendererStartupError(error);
+        const key =
+            reason === "app.startup.discordNotMounted" || reason === "app.startup.equicordRendererFailed"
+                ? reason
+                : "app.startup.rendererFailed";
+        return showRendererStartupError(typeof detail === "string" ? detail : undefined, key);
     }
 });
 
@@ -154,6 +158,7 @@ handle(IpcEvents.SELECT_VENCORD_DIR, async (_e, value?: null) => {
 
     const res = await dialog.showOpenDialog(mainWin!, {
         title: t("app.selectInstallation"),
+        buttonLabel: t("app.choose"),
         properties: ["openDirectory"]
     });
     if (!res.filePaths.length) return "cancelled";

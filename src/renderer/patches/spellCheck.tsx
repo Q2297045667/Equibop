@@ -125,8 +125,15 @@ addContextMenuPatch("textarea-context", children => {
                 >
                     <Menu.MenuControlItem
                         id="vcd-spellcheck-search"
+                        label={t("renderer.spellCheck.searchLanguages")}
                         control={(props, ref) => (
-                            <Menu.MenuSearchControl {...props} query={search} onChange={setSearch} ref={ref} />
+                            <Menu.MenuSearchControl
+                                {...props}
+                                placeholder={t("renderer.spellCheck.searchLanguages")}
+                                query={search}
+                                onChange={setSearch}
+                                ref={ref}
+                            />
                         )}
                     />
 

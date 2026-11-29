@@ -97,11 +97,11 @@
 <body>
     <div class="wrapper">
         <img draggable="false" src="equibop://assets/splash" alt="" role="presentation" />
-        <p data-i18n="views.splash.loading"></p>
-        <p class="message"></p>
+        <p id="loading-title" data-i18n="views.splash.loading"></p>
+        <p class="message" role="status"></p>
 
         <div id="progress-section">
-            <div class="progressbar">
+            <div class="progressbar" role="progressbar" aria-labelledby="loading-title" aria-valuenow="0">
                 <span id="progress-percentage">0%</span>
                 <div id="progress"></div>
             </div>
@@ -112,7 +112,8 @@
 <script>
     document.addEventListener("DOMContentLoaded", () => {
         const messageElement = document.querySelector(".message");
-        const progressBar = document.getElementById("progress");
+        const progressBar = document.querySelector(".progressbar");
+        const progressFill = document.getElementById("progress");
         const progressPercentage = document.getElementById("progress-percentage");
         const progressSection = document.getElementById("progress-section");
 
@@ -120,7 +121,8 @@
             messageElement.textContent = message;
         });
         VesktopSplashNative.onUpdateProgress(percentage => {
-            progressBar.style.width = percentage + "%";
+            progressBar.setAttribute("aria-valuenow", percentage);
+            progressFill.style.width = percentage + "%";
             progressPercentage.textContent = percentage + "%";
         });
         VesktopSplashNative.onSetProgressVisible(visible => {

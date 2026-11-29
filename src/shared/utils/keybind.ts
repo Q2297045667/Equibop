@@ -81,7 +81,6 @@ export function sortKeys(keys: string[]) {
 
 export interface PortalShortcut {
     id: ShortcutAction;
-    description: string;
     trigger: string;
 }
 

@@ -8,6 +8,7 @@ import "./settings.css";
 import { classNameFactory } from "@equicord/types/api/Styles";
 import { Divider, ErrorBoundary, Text } from "@equicord/types/components";
 import { ComponentType } from "react";
+import { SimpleErrorFallback } from "renderer/components/SimpleErrorBoundary";
 import { KeybindsButton } from "renderer/globalShortcuts/ShortcutSettings";
 import { t, useLocale } from "renderer/i18n";
 import { getValueAndOnChange, Settings, useSettings } from "renderer/settings";
@@ -221,12 +222,16 @@ function SettingsSections() {
     return <>{sections}</>;
 }
 
+function SettingsErrorFallback() {
+    return <SimpleErrorFallback title="settings.renderError.title" description="settings.renderError" />;
+}
+
 export default function SettingsUI() {
     const locale = useLocale();
 
     return (
         <section lang={locale}>
-            <ErrorBoundary message={t("settings.renderError")}>
+            <ErrorBoundary message={t("settings.renderError.title")} fallback={SettingsErrorFallback}>
                 <Updater />
                 <OutdatedVesktopWarning />
                 <SettingsSections />

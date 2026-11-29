@@ -11,7 +11,7 @@ import type { MessageKey, MessageParams } from "shared/i18n";
 import { KeyBind, KeybindStatus, ShortcutAction } from "shared/utils/keybind";
 
 import { IS_FLATPAK } from "../constants";
-import { translate } from "../i18n";
+import { t, translate } from "../i18n";
 import { setStatus, triggerAction } from "./actions";
 import { HookInput, HookMessage, startNativeHook } from "./nativeHook";
 
@@ -85,7 +85,7 @@ function hookError(key: MessageKey, params?: MessageParams) {
 function startFlatpakHook() {
     // libuiohook can deadlock with Zypak's host preload during dlopen.
     const child = utilityProcess.fork(join(__dirname, "hookProcess.js"), [], {
-        serviceName: "Equibop Global Keybinds"
+        serviceName: t("app.shortcuts.hookServiceName")
     });
 
     function fail(key: MessageKey, params?: MessageParams) {

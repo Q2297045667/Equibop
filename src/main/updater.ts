@@ -6,7 +6,7 @@
 
 import { join } from "path";
 
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { autoUpdater, UpdateInfo } from "electron-updater";
 import { IpcEvents, UpdaterIpcEvents } from "shared/IpcEvents";
 import { STATIC_DIR } from "shared/paths";
@@ -33,18 +33,28 @@ autoUpdater.on("update-downloaded", () => setTimeout(() => autoUpdater.quitAndIn
 autoUpdater.on("download-progress", p =>
     updaterWindow?.webContents.send(UpdaterIpcEvents.DOWNLOAD_PROGRESS, p.percent)
 );
-autoUpdater.on("error", err => updaterWindow?.webContents.send(UpdaterIpcEvents.ERROR, err.message));
+autoUpdater.on("error", err => {
+    console.error("Equibop update failed:", err);
+    updaterWindow?.webContents.send(UpdaterIpcEvents.ERROR, err.message);
+});
 
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
 autoUpdater.fullChangelog = true;
 
-const isOutdated = autoUpdater.checkForUpdates().then(res => Boolean(res?.isUpdateAvailable));
+const isOutdated = autoUpdater.checkForUpdates().then(
+    res => Boolean(res?.isUpdateAvailable),
+    () => false
+);
 
 handle(IpcEvents.UPDATER_IS_OUTDATED, () => isOutdated);
 handle(IpcEvents.UPDATER_OPEN, async () => {
-    const res = await autoUpdater.checkForUpdates();
-    if (res?.isUpdateAvailable && res.updateInfo) openUpdater(res.updateInfo);
+    try {
+        const res = await autoUpdater.checkForUpdates();
+        if (res?.isUpdateAvailable && res.updateInfo) openUpdater(res.updateInfo);
+    } catch (error) {
+        dialog.showErrorBox(t("app.updater.checkFailed"), t("app.technicalDetails", { detail: String(error) }));
+    }
 });
 
 function openUpdater(update: UpdateInfo) {

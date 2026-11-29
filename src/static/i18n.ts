@@ -31,13 +31,20 @@ const latestLocale = pendingLocales.findLast(i18n.isLocale);
 if (latestLocale) applyLocale(latestLocale);
 pendingLocales.length = 0;
 
-const elements = document.querySelectorAll<HTMLElement>("[data-i18n]");
+const translatedAttributes = ["alt", "aria-description", "aria-label", "placeholder", "title"] as const;
+const selectors = ["[data-i18n]", ...translatedAttributes.map(attribute => `[data-i18n-${attribute}]`)];
+const elements = document.querySelectorAll<HTMLElement>(selectors.join(","));
 
 function render() {
     document.documentElement.lang = i18n.getLocale();
     for (const element of elements) {
         const { i18n: key } = element.dataset;
         if (key && i18n.hasMessage(key)) element.textContent = t(key);
+
+        for (const attribute of translatedAttributes) {
+            const key = element.getAttribute(`data-i18n-${attribute}`);
+            if (key && i18n.hasMessage(key)) element.setAttribute(attribute, t(key));
+        }
     }
 }
 

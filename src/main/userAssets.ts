@@ -97,6 +97,7 @@ handle(IpcEvents.CHOOSE_USER_ASSET, async (_event, asset: UserAssetType, value?:
     const res = await dialog.showOpenDialog(mainWin, {
         properties: ["openFile"],
         title: t("app.selectImage", { asset: t(`settings.assets.${asset}`) }),
+        buttonLabel: t("app.choose"),
         defaultPath: app.getPath("pictures"),
         filters: [
             {
